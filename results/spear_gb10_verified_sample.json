@@ -1,0 +1,32 @@
+{
+  "backend": "cpu_ref_spear_xeno_bridge",
+  "gpu": "CPU_REF_NOT_GB10",
+  "sm": "x86_64_cpu",
+  "free_mib": 0.0,
+  "total_mib": 0.0,
+  "peak_gbs_ref": 273.0,
+  "pass": true,
+  "workloads": [
+    {
+      "name": "spear_rbf_certified_4M",
+      "status": "OK",
+      "base_ms": 42.3405,
+      "opt_ms": 40.3634,
+      "speedup": 1.0490,
+      "eff_gbs": 0.8313,
+      "max_err": 0.000e+00,
+      "mismatches": 0,
+      "false_neg": 0
+    }
+  ],
+  "freivalds_receipt": {
+    "schema": "xeno.freivalds.bf16.receipt.v1",
+    "field_prime": "2^61 - 1 (2305843009213693951)",
+    "bf16_scale": "2^134 (exact via spear_f32_to_bf16)",
+    "matrix_shape": [128, 256],
+    "challenge_seeds": ["0x51ea2026", "0xcafebabe"],
+    "trials_passed": 2,
+    "soundness_error_bound": "<= 2^-122 (1.88e-37)",
+    "verify_ms": 0.6381
+  }
+}

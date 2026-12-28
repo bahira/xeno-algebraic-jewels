@@ -1,0 +1,10 @@
+{
+  "integration": "spear_xeno_bridge",
+  "rbf_certified_filter": {
+    "n": 4194304, "threshold": 0.20, "naive_ms": 42.340, "opt_ms": 40.363,
+    "speedup": 1.05, "pruned_pct": 31.33, "kept": 2594273, "false_neg": 0, "rel_dz": 0.000e+00
+  },
+  "kulisch_low_mse": {"naive_f64": 0.000e+00, "kulisch92": 1.500e-15, "exact_ref": 1.500e-15, "err": 0.000e+00},
+  "welford_bucket": {"naive_f32_var": -9.400e+08, "bucket_var": 0.500339270, "err": 0.000e+00},
+  "freivalds_bf16": {"rows": 128, "cols": 256, "trials_passed": 2, "tamper_caught": true, "verify_ms": 0.6381}
+}

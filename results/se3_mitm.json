@@ -1,0 +1,6 @@
+{
+  "integration": "se3_mitm_vaektor_spear",
+  "spear_se3_fused": {"n": 1048576, "libm_ms": 22.258, "fused_ms": 1.238, "speedup": 17.99, "max_err_b": 2.432e-05, "max_err_c": 2.995e-06, "max_err_d": 1.058e-04},
+  "vaektor_parity": {"linked": true, "max_err_1000": 2.597e-15, "theta_pi_su2_overlap": 2.000000000000000},
+  "se3_mitm_512": {"pairs": 262144, "bf_ms": 2.530, "mitm_ms": 0.023, "speedup": 108.12, "blk_open": 1, "blk_total": 1024, "exact": true, "best_dist": 0.011719}
+}
