@@ -269,6 +269,46 @@ void       xj_giga_query_thermo(
     const xj_giga_t *g, const float *Q, double beta, double delta_cut,
     int use_histogram, xj_giga_result_t *out);
 
+/* ============================================================================
+ * PART 5 — Spectral Mahler/Fuglede-Kadison, Boolean Entropy & 0-Mul Valuation Windows
+ * ============================================================================ */
+
+/* Certified O(N log N) circulant Mahler / Fuglede-Kadison log-determinant per dim.
+ * Requires n to be a power of 2. Sums log|lambda_k| via xj_kulisch_dot_f64 (0 ULP).
+ * Returns 0 on invertible circulant, 1 if singular (logdet = -HUGE_VAL), -1 on bad args. */
+int xj_mahler_circulant_logdet(
+    const double *coeffs, size_t n,
+    double *logdet_per_dim_out, double *min_spec_out, double *max_spec_out);
+
+/* Boolean-partition entropy certificate for BITBUCKET (free bits = popcount(or ^ and)). */
+typedef struct {
+    double avg_free_bits_sp;
+    double avg_free_bits_chunk;
+    double delta_h_bits;
+    int    recommend_bb;
+} xj_bb_entropy_cert_t;
+
+void xj_bb_entropy_certificate(const xj_bitbucket_t *bb, xj_bb_entropy_cert_t *out);
+void xj_bb_query_thermo_auto(
+    const xj_bitbucket_t *bb, const float Q[64], double beta, double delta_cut,
+    xj_bb_result_t *out, int *used_bb_out);
+
+/* Boolean presence-mask support entropy certificate for GIGA-1B histogram softmax. */
+typedef struct {
+    double avg_support_log2;
+    double avg_density;
+    int    recommend_histogram;
+} xj_giga_entropy_cert_t;
+
+void xj_giga_entropy_certificate(const xj_giga_t *g, xj_giga_entropy_cert_t *out);
+
+/* 0-mul certified RBF pre-filter for exp(-x^2) >= tau (0 false negatives).
+ * mode=0: pure dyadic exponent window ((bits(x)>>23)&0xFF >= e_cut);
+ * mode=1: exact IEEE-754 bit-order valuation ((bits(x)&0x7FFFFFFF) > u_cut).
+ * Returns count of rejected elements (where keep_mask[i] == 0). */
+size_t xj_valuation_rbf_prefilter_f32(
+    const float *x, size_t n, float tau, int mode, uint8_t *keep_mask);
+
 #ifdef __cplusplus
 }
 #endif

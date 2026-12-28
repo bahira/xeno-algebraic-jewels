@@ -230,6 +230,21 @@ Phase 2 extends the codebase with an explicit 2-qubit Clifford quotient (`|C₂|
 | **Real Yahoo Finance (32 assets)** | [`bench/real_datasets/`](bench/real_datasets/bench_real_finance.py) | `500` days (`2024-12-27..2026-12-24`), `32,768` sleeves, `0` rebuilds (`3.65 ms`), **`4/4` exact**, `DISK_SVD` avg **`11.04×`** (R0 `20.66×`, R3 honest `0.97×`). Honest OOS 30d Sharpe: `SVD -0.09`, `Naive +0.22`, `1/N +0.42` |
 | **Real CMU MoCap `.bvh` `SE(3)`** | [`bench/real_datasets/`](bench/real_datasets/bench_real_mocap.py) | `10` clips, `3,499` real 15-frame strides, **`20/20` exact**. `512²`: **`3.09×` vs BF (`1.50 ms`)**, **`266×` faster build & `512×` less RAM** than 7D `cKDTree` (`56 KiB` vs `28 MiB`; post-build `cKDTree` query `0.051 ms`) |
 
+### Plate 10 — Phase 3: Ghost Operator `(2 − U)`, Quotient Saturation & 0-Mul Valuation Windows
+
+Inspired by the classical Mahler / Fuglede–Kadison determinant, quotient-saturation stopping certificates, and multiplication-free valuation windows behind *Synthetic Arithmetic Cohomology* (OpenAI, Dec 2026 — exploited strictly through verified classical theorems, zero unverified claims), Part 5 ships `O(N log N)` circulant log-determinants (`Kulisch92`), MSD-adjusted Boolean entropy auto-tuning, finite subgroup saturation certificates, and 0-multiplication IEEE-754 RBF pre-filters, alongside **34 machine-checked Lean 4 core theorems** (`0 sorry, 0 axiom, 0 Mathlib`).
+
+<img src="assets/fig10_phase3_mahler_entropy_valuation.png" alt="Plate 10: Ghost operator 2-U Mahler vs local p-adic decay, O(N log N) vs LU, subgroup saturation certificates, and 0-mul valuation RBF filter" width="100%" />
+
+| Phase 3 Deliverable | Path | Key Verified Measurement |
+| :--- | :--- | :--- |
+| **Ghost `(2 − U)` Mahler (`Kulisch92`)** | [`src/xeno_jewels.c`](src/xeno_jewels.c) | `N=16,384`: **`0.693147180560`** (`\|Δ−ln 2\| = 1.11e-16`), `v₂=0`, local `p`-adic decay `O(2⁻ʲ)`; **`555.1×`** vs dense `O(N³)` LU at `N=512` (`\|diff\| = 1.55e-15`) |
+| **CRT Blind-Spot vs Freivalds `𝔽_{2⁶¹−1}`** | [`bench/bench_phase3_spectral_entropy.c`](bench/bench_phase3_spectral_entropy.c) | `1,000` Conv1D forgeries (`Δ = 30,030 = 2·3·5·7·11·13`): small-prime `CRT{2..13}` catches **`0/1,000`**; `xj_freivalds_conv1d_f61` catches **`1,000/1,000`** |
+| **Boolean-Partition Entropy Auto-Tuner** | [`src/xeno_jewels.c`](src/xeno_jewels.c) | `BITBUCKET` `262K` uniform: detects `free_ck=51.8b` vs floor `52.0b` → seq scan (**`3.17×` faster, `4.18` vs `13.24 ms`, `Δln Z=0`**); `GIGA-1B` flags `BSZ=64/256` (`0`) vs `1024` (`1`, dens `4.08`) |
+| **Subgroup Saturation Certificate** | [`xeno-quantum/subgroup_saturation_cert.c`](https://github.com/bahira/xeno-quantum/blob/main/subgroup_saturation_cert.c) | Certifies `Local_C1xC1` (`576`, `4.32b`), `Local+SWAP` (`1,152`, `3.32b`), `Pauli+CNOT` (`32`, `8.49b`) incomplete; `Full_Clifford` (`11,520`, **`0.0000b`**) **`CERTIFIED_COMPLETE`** |
+| **0-Mul Valuation-Window RBF Filter** | [`src/xeno_jewels.c`](src/xeno_jewels.c) · [`spear_valuation_filter.h`](https://github.com/bahira/superspear/blob/main/include/usecases/spear_valuation_filter.h) | `N=1M, τ=0.05`: Dyadic 8b exp **`0.57 ms` (`7.37×` vs `expf`, `66.7%` pruned, `0 FN`)**; IEEE-754 bit-order **`0.54 ms` (`7.80×` vs `expf`, `71.2%` exact prune, `0 FN`)** vs `SPEAR` env `7.92 ms` (`0.53×`, `50.0%` pruned) |
+| **Lean 4 Proofs (`27 → 34` theorems)** | [`proofs/XenoAlgebraicJewels.lean`](proofs/XenoAlgebraicJewels.lean) | Adds `ghost_2_sub_U_odd`, `ghost_2_sub_U_coprime_2`, `ghost_fermat_factor`, `odd_diff_two_coprime`, `ghost_fermat_step_coprime`, `valuation_window_reject_sound`, `quotient_saturation_stop` (`0 sorry, 0 axiom`, mirrored to `bahira/xeno`) |
+
 ## Citation & License
 
 MIT License — Copyright © 2026 Romain Abdel-Aal. See [`CITATION.cff`](CITATION.cff) for BibTeX/CFF metadata.

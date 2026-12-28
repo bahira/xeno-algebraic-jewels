@@ -297,11 +297,125 @@ static int test_su2_su4_and_scale(void) {
     return 0;
 }
 
+static int test_phase3_spectral_entropy_valuation(void) {
+    /* 1. Mahler / Fuglede-Kadison circulant log-det on 2 - U and singular 1 - U */
+    const double LOG2 = log(2.0);
+    double c16[16] = {0}; c16[0] = 2.0; c16[1] = -1.0;
+    double ld16 = 0, min16 = 0, max16 = 0;
+    if (xj_mahler_circulant_logdet(c16, 16, &ld16, &min16, &max16) != 0)
+        return fprintf(stderr, "FAIL mahler N=16 rc\n"), 1;
+    double exact16 = log(65535.0) / 16.0;
+    if (fabs(ld16 - exact16) > 1e-13 || fabs(min16 - 1.0) > 1e-13 || fabs(max16 - 3.0) > 1e-13)
+        return fprintf(stderr, "FAIL mahler N=16 val=%.16g exact=%.16g\n", ld16, exact16), 1;
+
+    double c256[256] = {0}; c256[0] = 2.0; c256[1] = -1.0;
+    double ld256 = 0;
+    if (xj_mahler_circulant_logdet(c256, 256, &ld256, NULL, NULL) != 0 || fabs(ld256 - LOG2) > 1e-12)
+        return fprintf(stderr, "FAIL mahler N=256 val=%.16g\n", ld256), 1;
+
+    double *c1024 = (double *)calloc(1024, sizeof(double));
+    c1024[0] = 2.0; c1024[1] = -1.0;
+    double ld1024 = 0;
+    int r1024 = xj_mahler_circulant_logdet(c1024, 1024, &ld1024, NULL, NULL);
+    free(c1024);
+    if (r1024 != 0 || fabs(ld1024 - LOG2) > 1e-12)
+        return fprintf(stderr, "FAIL mahler N=1024 val=%.16g\n", ld1024), 1;
+
+    double csing[16] = {0}; csing[0] = 1.0; csing[1] = -1.0;
+    double lds = 0;
+    if (xj_mahler_circulant_logdet(csing, 16, &lds, NULL, NULL) != 1 || !isinf(lds))
+        return fprintf(stderr, "FAIL mahler singular 1-U\n"), 1;
+
+    /* 2. BITBUCKET Boolean-partition entropy certificate & auto-fallback */
+    const uint64_t BN = 8192;
+    uint64_t *c_clust = (uint64_t *)malloc(BN * sizeof(uint64_t));
+    uint64_t *c_unif  = (uint64_t *)malloc(BN * sizeof(uint64_t));
+    uint64_t seeds[16];
+    for (int i = 0; i < 16; i++) seeds[i] = next_u64();
+    for (uint64_t i = 0; i < BN; i++) {
+        uint64_t s = seeds[i / (BN / 16)];
+        for (int f = 0; f < 4; f++) s ^= (1ULL << (next_u64() & 63ULL));
+        c_clust[i] = s;
+        c_unif[i] = next_u64();
+    }
+    float Q[64];
+    for (int d = 0; d < 64; d++) Q[d] = (float)(rnorm() * 0.4);
+    xj_bitbucket_t *bbc = xj_bb_create(c_clust, BN, 1);
+    xj_bitbucket_t *bbu = xj_bb_create(c_unif, BN, 1);
+    xj_bb_entropy_cert_t ec_c, ec_u;
+    xj_bb_entropy_certificate(bbc, &ec_c);
+    xj_bb_entropy_certificate(bbu, &ec_u);
+    int used_c = -1, used_u = -1;
+    xj_bb_result_t rc1, rc2, ru1, ru2;
+    xj_bb_query_thermo(bbc, Q, 0.5, 36.0, &rc1);
+    xj_bb_query_thermo_auto(bbc, Q, 0.5, 36.0, &rc2, &used_c);
+    xj_bb_query_thermo(bbu, Q, 0.5, 36.0, &ru1);
+    xj_bb_query_thermo_auto(bbu, Q, 0.5, 36.0, &ru2, &used_u);
+    xj_bb_destroy(bbc); xj_bb_destroy(bbu); free(c_clust); free(c_unif);
+    if (!ec_c.recommend_bb || used_c != 1 || ec_u.recommend_bb || used_u != 0)
+        return fprintf(stderr, "FAIL bb entropy cert c=%d/%.1f u=%d/%.1f\n",
+                       ec_c.recommend_bb, ec_c.avg_free_bits_chunk, ec_u.recommend_bb, ec_u.avg_free_bits_chunk), 1;
+    if (fabs(rc1.log_z - rc2.log_z) > 1e-12 || fabs(ru1.log_z - ru2.log_z) > 1e-12 ||
+        fabs(rc1.max_score - rc2.max_score) > 1e-12 || fabs(ru1.max_score - ru2.max_score) > 1e-12)
+        return fprintf(stderr, "FAIL bb auto exactness\n"), 1;
+
+    /* 3. GIGA-1B support entropy certificate (BSZ=64 sparse vs BSZ=1024 dense) */
+    const uint32_t GB = 8; const int D = 8;
+    float *cent = (float *)calloc((size_t)GB * D, sizeof(float));
+    float *cb = (float *)calloc(256u * D, sizeof(float));
+    uint32_t bsz_s[8], bsz_d[8];
+    uint8_t *pk_s = (uint8_t *)malloc((size_t)GB * 64);
+    uint8_t *pk_d = (uint8_t *)malloc((size_t)GB * 1024);
+    for (int i = 0; i < (int)(GB * 64); i++) pk_s[i] = (uint8_t)(next_u64() & 255ULL);
+    for (int i = 0; i < (int)(GB * 1024); i++) pk_d[i] = (uint8_t)(next_u64() & 255ULL);
+    for (int b = 0; b < 8; b++) { bsz_s[b] = 64; bsz_d[b] = 1024; }
+    xj_giga_t *gs = xj_giga_create(cent, GB, bsz_s, pk_s, cb, D);
+    xj_giga_t *gd = xj_giga_create(cent, GB, bsz_d, pk_d, cb, D);
+    xj_giga_entropy_cert_t gcs, gcd;
+    xj_giga_entropy_certificate(gs, &gcs);
+    xj_giga_entropy_certificate(gd, &gcd);
+    xj_giga_destroy(gs); xj_giga_destroy(gd);
+    free(cent); free(cb); free(pk_s); free(pk_d);
+    if (gcs.recommend_histogram != 0 || gcd.recommend_histogram != 1)
+        return fprintf(stderr, "FAIL giga entropy cert s=%.2f/%d d=%.2f/%d\n",
+                       gcs.avg_density, gcs.recommend_histogram, gcd.avg_density, gcd.recommend_histogram), 1;
+
+    /* 4. 0-mul valuation-window RBF pre-filter (mode 0 dyadic & mode 1 exact bit-order) */
+    const size_t VN = 10004;
+    const float tau = 0.05f;
+    float *vx = (float *)malloc(VN * sizeof(float));
+    uint8_t *m0 = (uint8_t *)malloc(VN);
+    uint8_t *m1 = (uint8_t *)malloc(VN);
+    for (size_t i = 0; i < 10000; i++) vx[i] = (float)((ru01() * 12.0) - 6.0);
+    float xt = (float)sqrt(-log((double)tau));
+    vx[10000] = nextafterf(xt, 0.0f);
+    vx[10001] = -nextafterf(xt, 0.0f);
+    vx[10002] = nextafterf(xt, HUGE_VALF);
+    vx[10003] = 0.0f;
+    size_t p0 = xj_valuation_rbf_prefilter_f32(vx, VN, tau, 0, m0);
+    size_t p1 = xj_valuation_rbf_prefilter_f32(vx, VN, tau, 1, m1);
+    size_t fn0 = 0, fn1 = 0;
+    for (size_t i = 0; i < VN; i++) {
+        if (expf(-(vx[i] * vx[i])) >= tau) {
+            if (!m0[i]) fn0++;
+            if (!m1[i]) fn1++;
+        }
+    }
+    free(vx); free(m0); free(m1);
+    if (fn0 != 0 || fn1 != 0 || p0 == 0 || p1 < p0)
+        return fprintf(stderr, "FAIL valuation prefilter fn0=%zu fn1=%zu p0=%zu p1=%zu\n", fn0, fn1, p0, p1), 1;
+
+    printf("[PASS] Part 5: Mahler(2-U)=%.15f, BB auto (c=%d/u=%d), GIGA cert (%.2f/%.2f), 0-mul RBF (0 FN, %zu/%zu pruned)\n",
+           ld256, used_c, used_u, gcs.avg_density, gcd.avg_density, p0, p1);
+    return 0;
+}
+
 int main(void) {
     int fails = 0;
     fails += test_exact_arithmetic();
     fails += test_quad_dinkelbach();
     fails += test_su2_su4_and_scale();
+    fails += test_phase3_spectral_entropy_valuation();
     printf("XENO-ALGEBRAIC-JEWELS TESTS: %s (fails=%d)\n", fails == 0 ? "PASS" : "FAIL", fails);
     return fails == 0 ? 0 : 1;
 }

@@ -1370,3 +1370,224 @@ void xj_giga_query_thermo(
     out->exp_evals_used = e_used; out->exp_evals_naive = e_naive;
     free(bmax); free(bcdot);
 }
+
+/* ============================================================================
+ * PART 5 — Spectral Mahler/Fuglede-Kadison, Boolean Entropy & 0-Mul Valuation Windows
+ * ============================================================================ */
+
+static void xj_fft_radix2(double *re, double *im, size_t n) {
+    /* Iterative bit-reversal permutation */
+    for (size_t i = 1, j = 0; i < n; i++) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+            double tr = re[i]; re[i] = re[j]; re[j] = tr;
+            double ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+    }
+    const double TWO_PI = 6.283185307179586476925286766559;
+    for (size_t len = 2; len <= n; len <<= 1) {
+        double ang = -TWO_PI / (double)len;
+        double wlen_r = cos(ang), wlen_i = sin(ang);
+        size_t half = len >> 1;
+        for (size_t i = 0; i < n; i += len) {
+            double wr = 1.0, wi = 0.0;
+            for (size_t j = 0; j < half; j++) {
+                double ur = re[i + j], ui = im[i + j];
+                double vr = re[i + j + half] * wr - im[i + j + half] * wi;
+                double vi = re[i + j + half] * wi + im[i + j + half] * wr;
+                re[i + j] = ur + vr;
+                im[i + j] = ui + vi;
+                re[i + j + half] = ur - vr;
+                im[i + j + half] = ui - vi;
+                double nwr = wr * wlen_r - wi * wlen_i;
+                wi = wr * wlen_i + wi * wlen_r;
+                wr = nwr;
+            }
+        }
+    }
+}
+
+int xj_mahler_circulant_logdet(
+    const double *coeffs, size_t n,
+    double *logdet_per_dim_out, double *min_spec_out, double *max_spec_out
+) {
+    if (!coeffs || !logdet_per_dim_out || n == 0 || (n & (n - 1u)) != 0u) return -1;
+    double *re = (double *)malloc(n * sizeof(double));
+    double *im = (double *)calloc(n, sizeof(double));
+    double *lm = (double *)malloc(n * sizeof(double));
+    double *ones = (double *)malloc(n * sizeof(double));
+    if (!re || !im || !lm || !ones) {
+        free(re); free(im); free(lm); free(ones);
+        return -1;
+    }
+    memcpy(re, coeffs, n * sizeof(double));
+    xj_fft_radix2(re, im, n);
+
+    double min_m = DBL_MAX, max_m = 0.0;
+    for (size_t k = 0; k < n; k++) {
+        double m = hypot(re[k], im[k]);
+        if (m < min_m) min_m = m;
+        if (m > max_m) max_m = m;
+        lm[k] = m;
+        ones[k] = 1.0;
+    }
+    if (min_spec_out) *min_spec_out = min_m;
+    if (max_spec_out) *max_spec_out = max_m;
+
+    double tol = 1e-15 * ((max_m > 1.0) ? max_m : 1.0);
+    if (min_m <= tol) {
+        *logdet_per_dim_out = -HUGE_VAL;
+        free(re); free(im); free(lm); free(ones);
+        return 1; /* singular */
+    }
+    for (size_t k = 0; k < n; k++) lm[k] = log(lm[k]);
+    double total = xj_kulisch_dot_f64(lm, ones, n);
+    *logdet_per_dim_out = total / (double)n;
+    free(re); free(im); free(lm); free(ones);
+    return 0;
+}
+
+void xj_bb_entropy_certificate(const xj_bitbucket_t *bb, xj_bb_entropy_cert_t *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (!bb || bb->n_chunks == 0 || bb->n_sp == 0) return;
+    double sum_sp = 0.0, sum_ck = 0.0;
+    for (uint64_t p = 0; p < bb->n_sp; p++)
+        sum_sp += (double)xj_popcnt64(bb->sps[p].or_mask ^ bb->sps[p].and_mask);
+    for (uint64_t c = 0; c < bb->n_chunks; c++)
+        sum_ck += (double)xj_popcnt64(bb->chunks[c].or_mask ^ bb->chunks[c].and_mask);
+    out->avg_free_bits_sp = sum_sp / (double)bb->n_sp;
+    out->avg_free_bits_chunk = sum_ck / (double)bb->n_chunks;
+    out->delta_h_bits = out->avg_free_bits_sp - out->avg_free_bits_chunk;
+    /* Compare against the MSD-sorted uniform-entropy floor (64 - log2(n_chunks)).
+     * Pure uniform data matches that floor (~0.2 bit deficit) even when top bits
+     * are sorted constant; genuinely clustered data drops >> 3 bits below it. */
+    double unif_floor = 64.0 - log2((double)bb->n_chunks);
+    if (unif_floor < 0.0) unif_floor = 0.0;
+    out->recommend_bb = (out->avg_free_bits_chunk < unif_floor - 3.0) ? 1 : 0;
+}
+
+void xj_bb_query_thermo_auto(
+    const xj_bitbucket_t *bb, const float Q[64], double beta, double delta_cut,
+    xj_bb_result_t *out, int *used_bb_out
+) {
+    xj_bb_entropy_cert_t cert;
+    xj_bb_entropy_certificate(bb, &cert);
+    if (cert.recommend_bb) {
+        if (used_bb_out) *used_bb_out = 1;
+        xj_bb_query_thermo(bb, Q, beta, delta_cut, out);
+        return;
+    }
+    if (used_bb_out) *used_bb_out = 0;
+    memset(out, 0, sizeof(*out));
+    out->chunks_total = bb->n_chunks;
+    out->sp_total = bb->n_sp;
+    out->chunks_opened = bb->n_chunks;
+    out->sp_opened = bb->n_sp;
+
+    xj_bb_qctx_t ctx;
+    xj_bb_prep(Q, &ctx);
+    double m_best = -DBL_MAX;
+    uint64_t best_idx = 0;
+    for (uint64_t t = 0; t < bb->n; t++) {
+        double s = xj_bb_score(&ctx, bb->codes[t]);
+        if (s > m_best) { m_best = s; best_idx = t; }
+    }
+    double cutoff = (delta_cut > 0.0 && beta > 0.0) ? (m_best - delta_cut / beta) : -DBL_MAX;
+    double W = 0.0;
+    for (uint64_t t = 0; t < bb->n; t++) {
+        double s = xj_bb_score(&ctx, bb->codes[t]);
+        if (s >= cutoff) W += exp(beta * (s - m_best));
+    }
+    out->best_idx = best_idx;
+    out->max_score = m_best;
+    out->log_z = (W > 0.0) ? (beta * m_best + log(W)) : (beta * m_best);
+}
+
+void xj_giga_entropy_certificate(const xj_giga_t *g, xj_giga_entropy_cert_t *out) {
+    if (!out) return;
+    memset(out, 0, sizeof(*out));
+    if (!g || g->n_buckets == 0) return;
+    double sum_log2 = 0.0, sum_dens = 0.0;
+    uint64_t non_empty = 0;
+    for (uint32_t b = 0; b < g->n_buckets; b++) {
+        uint64_t bsz = g->offsets[b + 1u] - g->offsets[b];
+        if (bsz == 0) continue;
+        const uint64_t *mb = g->masks + (size_t)b * 4u;
+        int supp = xj_popcnt64(mb[0]) + xj_popcnt64(mb[1]) + xj_popcnt64(mb[2]) + xj_popcnt64(mb[3]);
+        if (supp < 1) supp = 1;
+        sum_log2 += log2((double)supp);
+        sum_dens += (double)bsz / (double)supp;
+        non_empty++;
+    }
+    if (non_empty == 0) return;
+    out->avg_support_log2 = sum_log2 / (double)non_empty;
+    out->avg_density = sum_dens / (double)non_empty;
+    out->recommend_histogram = (out->avg_density >= 2.0) ? 1 : 0;
+}
+
+size_t xj_valuation_rbf_prefilter_f32(
+    const float *x, size_t n, float tau, int mode, uint8_t *keep_mask
+) {
+    if (!x || !keep_mask || n == 0) return 0;
+    if (tau <= 0.0f) {
+        memset(keep_mask, 1, n);
+        return 0;
+    }
+    size_t pruned = 0;
+    if (tau > 1.0f) {
+        for (size_t i = 0; i < n; i++) {
+            uint32_t u;
+            memcpy(&u, &x[i], 4);
+            u &= 0x7FFFFFFFu;
+            uint8_t keep = (uint8_t)(u > 0x7F800000u); /* keep NaN only */
+            keep_mask[i] = keep;
+            pruned += (size_t)(1u - keep);
+        }
+        return pruned;
+    }
+    if (tau == 1.0f) {
+        for (size_t i = 0; i < n; i++) {
+            uint32_t u;
+            memcpy(&u, &x[i], 4);
+            u &= 0x7FFFFFFFu;
+            uint8_t keep = (uint8_t)(u == 0u || u > 0x7F800000u);
+            keep_mask[i] = keep;
+            pruned += (size_t)(1u - keep);
+        }
+        return pruned;
+    }
+    double xt = sqrt(-log((double)tau));
+    float xf = nextafterf((float)xt, HUGE_VALF);
+    uint32_t u_cut = 0;
+    memcpy(&u_cut, &xf, 4);
+    u_cut &= 0x7FFFFFFFu;
+
+    if (mode == 0) {
+        /* Pure dyadic exponent window (0 FP ops, 8-bit exponent compare only) */
+        uint32_t e_cut = ((u_cut >> 23) & 0xFFu) + 1u;
+        if (e_cut > 0xFFu) e_cut = 0xFFu;
+        for (size_t i = 0; i < n; i++) {
+            uint32_t u;
+            memcpy(&u, &x[i], 4);
+            u &= 0x7FFFFFFFu;
+            uint32_t e = u >> 23;
+            uint8_t keep = (uint8_t)(e < e_cut || u > 0x7F800000u);
+            keep_mask[i] = keep;
+            pruned += (size_t)(1u - keep);
+        }
+    } else {
+        /* Exact IEEE-754 monotonic bit-order valuation (0 FP ops) */
+        for (size_t i = 0; i < n; i++) {
+            uint32_t u;
+            memcpy(&u, &x[i], 4);
+            u &= 0x7FFFFFFFu;
+            uint8_t keep = (uint8_t)(u <= u_cut || u > 0x7F800000u);
+            keep_mask[i] = keep;
+            pruned += (size_t)(1u - keep);
+        }
+    }
+    return pruned;
+}

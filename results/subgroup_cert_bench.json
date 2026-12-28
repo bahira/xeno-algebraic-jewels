@@ -1,0 +1,10 @@
+{
+  "target_group": "C_2 (2-qubit Clifford / Z_4)",
+  "target_order": 11520,
+  "certificates": [
+    {"name": "Local_C1xC1", "generators": "{H0, H1, S0, S1}", "order": 576, "index": 20, "sat_depth": 12, "residual_bits": 4.3219, "complete": false, "levels": [1,5,15,37,76,136,217,309,402,482,537,567,576,576]},
+    {"name": "Local_plus_SWAP", "generators": "{H0, H1, S0, S1, SWAP}", "order": 1152, "index": 10, "sat_depth": 13, "residual_bits": 3.3219, "complete": false, "levels": [1,6,20,52,113,212,353,526,711,884,1019,1104,1143,1152,1152]},
+    {"name": "Pauli_plus_CNOT", "generators": "{X0, Z0, X1, Z1, CNOT}", "order": 32, "index": 360, "sat_depth": 4, "residual_bits": 8.4919, "complete": false, "levels": [1,6,18,31,32,32]},
+    {"name": "Full_Clifford", "generators": "{H0, H1, S0, S1, CNOT}", "order": 11520, "index": 1, "sat_depth": 13, "residual_bits": 0.0000, "complete": true, "levels": [1,6,23,76,221,578,1376,2988,5654,8703,10761,11443,11518,11520,11520]}
+  ]
+}
