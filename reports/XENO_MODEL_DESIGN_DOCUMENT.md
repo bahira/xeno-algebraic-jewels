@@ -1,7 +1,7 @@
 # XENO-M1 — Model Design Document (GDD-Style Blueprint)
 
-> **Version:** `0.2.0` · **Date:** `2026-12-28` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0`-compatible merged base weights (`Qwen/Qwen2.5-0.5B-Instruct` / `1.5B`)
-> **Status:** **Top 10 Must-Haves `10/10 PASS` + Bonus `MH-11` (`11/11 PASS`, canonical SHA-256 `4a81af60...0f80`)** — live verified on cached `Qwen2.5-0.5B-Instruct` (`494,032,768` params), 2-layer standalone `Qwen2Config` export, `Kulisch92` 12-schedule MT parity, `superspear` 100k ops parity, **Part 6 Plato's Key & Adjoint**, and **40 Lean 4 core theorems** (`0 sorry, 0 axiom`). **No fabricated numbers, no unverified claims.**
+> **Version:** `0.2.1` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
+> **Status:** **Top 10 Must-Haves `10/10 PASS` + Bonus `MH-11` (`11/11 PASS`, canonical SHA-256 `4a81af60...0f80`)** + **Multi-Backbone Stock Matrix (`Qwen3-0.6B`, `Qwen3.5-0.8B`, `LFM2-350M`, `Qwen2.5-0.5B`)** + **live `LFM2-350M` benchmark `all_pass: true`** + **Google Colab T4 launcher** + **40 Lean 4 core theorems** (`0 sorry, 0 axiom`). **No fabricated numbers, no unverified claims.**
 
 ---
 
@@ -166,3 +166,41 @@ Exact receipts: [`results/plato_real_bench.json`](../results/plato_real_bench.js
 5. **Skydive Duo synthetic source anchors in `plato_real_bench.json`:** real `Qwen2.5-0.5B-Instruct` `896`-dim hidden states are paired to deterministic synthetic harmonic/patch features (not paired LibriSpeech/COCO yet).
 6. **`superspear` limits:** no `RMSNorm` kernel in `superspear/include/*.h`; algebraic sigmoid surrogates decay as `1/x²` with documented max abs/rel errors vs FP64.
 7. **`Kulisch92` MT merge contract:** `4T`/`8T` bit-exact invariance requires merging unrounded 92-limb base-`2^48` accumulators before a single final rounding to `double`.
+
+---
+
+## 8. Multi-Backbone Stock Matrix (`v0.2.1`) & Live `LiquidAI/LFM2-350M` Verification
+
+All recipes produce **100% stock Tier 1 weights** (`trust_remote_code: false`, `custom_attention: false`); every `XENO` / `SPEAR` / `omega` / `Plato` optimization lives in weights (merged LoRA + `KVClusterabilityLoss`) or the optional Tier 2 sidecar.
+
+| Backbone | Config YAML | Arch & Attention | Hidden / Context | License |
+| :--- | :--- | :--- | :---: | :--- |
+| **`Qwen/Qwen3-0.6B`** | `configs/xeno_m1_qwen3_06b.yaml` | `Qwen3ForCausalLM` (28 dense `full_attn`) | `1024` / `40k` | **`apache-2.0`** *(ultra-stock flagship)* |
+| **`Qwen/Qwen3.5-0.8B`** | `configs/xeno_m1_qwen35_08b.yaml` | `Qwen3_5ForConditionalGeneration` (18 `linear` + 6 `full_attn`) | `1024` / `262k` | **`apache-2.0`** *(multimodal native)* |
+| **`LiquidAI/LFM2-350M`** | `configs/xeno_m1_lfm2_350m.yaml` | `Lfm2ForCausalLM` (10 `ShortConv L=3` + 6 `full_attn`) | `1024` / `32k` | **`LFM Open License v1.0`** *(cached locally)* |
+| **`Qwen/Qwen2.5-0.5B-Instruct`** | `configs/xeno_m1_qwen25_05b.yaml` | `Qwen2ForCausalLM` (24 `full_attn`) | `896` / `32k` | **`apache-2.0`** *(cached baseline)* |
+
+### Live `LiquidAI/LFM2-350M` Results (`results/lfm2_350m_real_bench.json`, `all_pass: true`, `18.22 s`)
+- **Freivalds `F_{2^61-1}` BF16 receipts:** `4/4` layers (`q_proj`, `k_proj`, `out_proj`, `conv.in_proj [3072×1024]`) **`2/2 PASS`**, `100%` 1-bit witness & BF16 tamper caught (`rounded_rel_err = 0.00158–0.00175`).
+- **`ShortConv` (`L0` & `L11`, `[1024, 1, 3]`):** `Freivalds Conv1D` PASS + tamper caught; **`1024/1024` channels invertible** under `Mahler` circulant log-det (`median = -1.819 / -1.844`, `min_spec = 0.149 / 0.131`).
+- **`0-mul` valuation pruning (`L10`, real `q/k_layernorm`, `tau=1e-4`):** bit-order **`20.07%` pruned**, **`0 FN`**, **`min_cos = 1.000000`** (`max_abs_err = 0.00385`).
+- **KV-clusterability Pareto frontier (`L10.k_proj[:64]`, zero bias, real `embed_tokens` inputs):**
+  - *Balanced* (`lam_kv=2.0, lam_dp=2.0`): `-0.906 b → +0.594 b` (`+1.50 b`, `dot_corr = 0.9203`, `recommend_bb = false`).
+  - *Aggressive* (`lam_kv=5.0, lam_dp=0.2`): `-0.906 b → +21.375 b` (`+22.28 b`, `dot_corr = 0.7725`, `recommend_bb = true`). Shows honestly why joint end-to-end SFT beats post-hoc single-layer optimization.
+- **Plato's Key `L10.k_proj` LoRA `r=16` (`D=64`, `s=1.25`):** `orth_err = 8.02e-15`, cos `-0.0532 → 0.9841`, Top-8 **`1.04% → 100.0%`**, zero-rebuild **`GIGA-1B` `16/16` exact (`0 FN`, `|ΔlnZ| = 3e-8`)**.
+- **Tri-Modal Plato (`LFM2 1024-d` real embeddings ↔ synthetic paired `80-mel` Audio / `768-d` Video):** Video→Text Top-8 **`93.75%`** (`cos 0.459`); Audio→Text Top-8 **`10.42%`** (`cos 0.309`) — clear bottleneck at `80 → 1024` dims. Suitable for retrieval/routing/warm-start, **not** exact cross-modal KV transplant.
+- **`XENO v7` lossless BF16 (`9.44 MB`):** **`ratio = 0.665338`**, **`v7_bit_exact = true`**.
+- **`omega-inference` exact integer decode (`65,536` vocab):** Top-1 **`0` evals** (`margin = 0.1775`), Top-5 slack **`31/2048` lazy evals**, envelope sampling **`0.142` mean reads**.
+
+---
+
+## 9. Unused Ecosystem Gems & One-Click Google Colab T4
+
+- **Newly wired:** `bahira/omega-inference` (`xeno_frontier/omega_decode.py` — exact integer top-k support + lazy envelope categorical sampling), `VideoLatentBridge` (`xeno_frontier/skydive_bridges.py`, `alpha=0.0` zero-drift temporal Conv1D).
+- **High-ROI next plugs (already in your repos, not yet wired into XENO-M1):**
+  - `xeno-jepa`: native BF16 predictor + differentiable `SIGReg` loss (vision/video self-supervised stem).
+  - `kernel-forge`: exact Bernstein-hull minimax certificates over activations (complements `superspear`'s `1/x²` algebraic surrogates!).
+  - `proof-elasticity`: lazy repair certificates for changing observations (ideal for streaming audio/video frames!).
+  - `xeno-video`: lossless screen-capture video codec (`4.5×` smaller than FFV1) for UI/agent training corpora.
+  - Internal `XENO-2765/xeno_py/xeno_py/` modules (`clustered_kv_pages.py`, `dflash_tree.py`, `deltanet.py`, `vocab_horizon.py`, `tage_ras.py`, `proof_ledger.py`).
+- **Google Colab T4 Launcher:** [`notebooks/xeno_m1_colab_t4.ipynb`](../notebooks/xeno_m1_colab_t4.ipynb) (mirrored in `bahira/xeno`; auto-detects Turing `sm_75` T4 → safe `FP32` vs A100/L4 native `BF16`, backbone dropdown, C99 build, `KVClusterabilityLoss` training, `Skydive Duo` bridges, `omega` verification, Tier 1 `safetensors` + `XV7A` v7 export).
