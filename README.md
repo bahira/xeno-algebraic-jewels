@@ -4,12 +4,14 @@
 
 **Certified exact numerics, non-commutative `SU(4)` gate synthesis, general-rank quadratic Dinkelbach, and sub-millisecond-class scale softmax — in pure C99 with zero external dependencies.**
 
+[![CI](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml/badge.svg)](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml)
+[![GitHub Pages](https://img.shields.io/badge/Live%20Showcase-GitHub%20Pages-2EC4B6?style=flat-square&logo=github)](https://bahira.github.io/xeno-algebraic-jewels/)
 [![C99](https://img.shields.io/badge/standard-C99-D9A441?style=flat-square&logo=c&logoColor=white)](include/xeno_jewels.h)
 [![Zero Dependencies](https://img.shields.io/badge/deps-libc%20%2B%20libm%20only-2EC4B6?style=flat-square)](Makefile)
 [![ASAN/UBSAN](https://img.shields.io/badge/sanitizers-ASAN%2FUBSAN%20clean-2EC4B6?style=flat-square)](tests/test_all.c)
 [![License: MIT](https://img.shields.io/badge/license-MIT-5B7C99?style=flat-square)](LICENSE)
 
-[**Interactive Showcase (`docs/index.html`)**](docs/index.html) · [**Quickstart**](#quickstart) · [**Plates 01–05**](#empirical-plates) · [**Benchmarks**](#verified-benchmark-tables) · [**Honest Boundaries**](#honest-operational-envelope) · [**Security**](SECURITY.md)
+[**Live Interactive Showcase (`bahira.github.io/xeno-algebraic-jewels`)**](https://bahira.github.io/xeno-algebraic-jewels/) · [**Quickstart**](#quickstart) · [**Plates 01–05**](#empirical-plates) · [**Benchmarks**](#verified-benchmark-tables) · [**Honest Boundaries**](#honest-operational-envelope) · [**Security**](SECURITY.md)
 
 </div>
 
