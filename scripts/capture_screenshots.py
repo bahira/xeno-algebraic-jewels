@@ -38,7 +38,14 @@ def main():
         page.wait_for_timeout(300)
         page.screenshot(path=str(ASSETS / "screenshot_showcase_interactive.png"))
 
-        # 4. Honest Operational Envelope Table
+        # 4. Plate 07 Breakthroughs Gallery (instant scroll clearing sticky nav)
+        page.locator("figure[data-src='assets/fig7_breakthrough_laws.png']").evaluate(
+            "el => { el.scrollIntoView({behavior: 'instant', block: 'start'}); window.scrollBy({top: -76, behavior: 'instant'}); }"
+        )
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(ASSETS / "screenshot_showcase_breakthroughs.png"))
+
+        # 5. Honest Operational Envelope Table
         page.locator("#envelope").scroll_into_view_if_needed()
         page.wait_for_timeout(250)
         page.screenshot(path=str(ASSETS / "screenshot_showcase_envelope.png"))

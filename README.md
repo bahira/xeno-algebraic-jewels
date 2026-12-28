@@ -104,6 +104,17 @@ Verified cross-repo bridges in [`integrations/`](integrations/README.md) (`bash 
 
 <img src="assets/fig6_ecosystem_integrations.png" alt="Plate 06: Live ecosystem integrations with SPEAR, VAEKTOR, and real xeno-kv dumps" width="100%" />
 
+### Plate 07 — Four Universal Breakthrough Scaling Laws ([`results/breakthroughs.json`](results/breakthroughs.json))
+
+Reproduced via `bench/bench_breakthroughs.c` (`gcc -O3 -march=native -Werror`):
+
+- **Universal `SU(d)` $\mathbb{Z}_d$ $O(\epsilon^6)$ Theorem:** across $d = 2, 3, 4, 8$, `SU(2)` has identically zero gap (real trace, min ratio `1.0000`), while **`SU(3)` (`6.006`), `SU(4)` (`6.003`), and `SU(8)` (`6.002`)** all hit the exact theoretical slope **`6.000`**, with global worst-case ratios matching $\cos(\pi / d)$ (`0.5033` vs `0.5000`, `0.7086` vs `0.7071`).
+- **`SE(3)` Lie-Group MITM Scaling (`65K → 4.19M` poses):** hits **`128.56×`** at `2048×2048` (`0.334 ms` vs `42.88 ms`, **`1 / 16,384` blocks = `0.006%`**, `exact=true`) — and remains **`113.11×`** (`2/1,024` blocks) even at `σ = 0.16`.
+- **`GIGA-1B` Exact Bucket-Size Crossover (`N = 4 MiB` constant):** crosses `1.0×` right between `BSZ=256` (`0.84×`) and `BSZ=512` (`1.55×`), matching our real `kv_layer{0,12,23}.npz` results at `BSZ=64` (`0.77–0.85×`), and climbs to **`9.61×` (`67.5×` fewer `exp()`)** at `BSZ=16,384`.
+- **`DISK_SVD` vs `SEP_BALL` Covariance Rank Law (`r = 1..16`):** identical at `r=1` (`740` vs `740`), then pulls ahead to **`4.61×` fewer blocks at `r=8` (`3.35 ms` vs BF `16.19 ms` = `4.83×` faster!)** and **`3.22×` fewer blocks at `r=16`**.
+
+<img src="assets/fig7_breakthrough_laws.png" alt="Plate 07: Universal breakthrough scaling laws across SU(d), SE(3), GIGA-1B, and DISK_SVD" width="100%" />
+
 ---
 
 ## Verified Benchmark Tables
