@@ -38,6 +38,7 @@ jobs:
           ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
             -Iinclude src/xeno_jewels.c apps/xeno_receipt_cli.c -o /tmp/xj_rcli -lm
           /tmp/xj_rcli audit-demo /tmp/ci_receipt.json
+          /tmp/xj_rcli audit-prod /tmp/ci_prod_receipt.json
           ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
             -Iinclude src/xeno_jewels.c apps/xeno_markowitz_mmr.c -o /tmp/xj_mmr -lm
           /tmp/xj_mmr
@@ -45,9 +46,9 @@ jobs:
             -Iinclude src/xeno_jewels.c apps/se3_mitm_4m.c -o /tmp/xj_se3_4m -lm
           /tmp/xj_se3_4m
 
-      - name: Validate committed benchmark JSON & receipt
+      - name: Validate committed benchmark JSON & receipts
         run: |
-          python3 -c "import json; d=json.load(open('results/benchmarks.json')); r=json.load(open('results/sample_receipt.json')); assert 'su4' in d and 'quad_dinkelbach' in d and 'exact_receipt' in d and 'scale_retrieval' in d; assert r['trials_passed']==2; print('JSON & receipt OK')"
+          python3 -c "import json; d=json.load(open('results/benchmarks.json')); r=json.load(open('results/sample_receipt.json')); p=json.load(open('results/sample_prod_receipt.json')); assert 'su4' in d and 'quad_dinkelbach' in d and 'exact_receipt' in d and 'scale_retrieval' in d; assert r['trials_passed']==2 and p['trials_passed']==2 and p['challenge_protocol']=='post_commitment_os_csprng' and len(p['commitment_sha256'])==64; assert json.load(open('results/c2_quotient_bench.json'))['clifford_group']['order_c2']==11520; assert json.load(open('results/se3_wasm_bench.json'))['wasm_imports']==0; assert json.load(open('results/real_finance_bench.json'))['all_exact'] is True; assert json.load(open('results/real_mocap_bench.json'))['benchmarks'][1]['exact']==20; assert json.load(open('results/torch_hook_bench.json'))['tamper_m61_1bit_caught'] is True; print('All Phase 1 & Phase 2 JSON/receipts OK')"
 
   lean-proofs:
     name: Lean 4 Proofs (0 sorry, 0 axiom)

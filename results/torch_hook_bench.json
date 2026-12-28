@@ -1,0 +1,47 @@
+{
+  "torch_version": "2.9.1+cpu",
+  "cuda_available": false,
+  "matrix_shape": [
+    256,
+    512
+  ],
+  "honest_receipt": {
+    "schema": "xeno.freivalds.bf16.receipt.v1",
+    "field_prime": "2^61 - 1 (2305843009213693951)",
+    "bf16_scale": "2^134 (exact integer embedding, normal & subnormal safe)",
+    "matrix_shape": [
+      256,
+      512
+    ],
+    "challenge_seeds": [
+      "0xb61f32f85c2c2451",
+      "0xa71fecf5a5157703"
+    ],
+    "trials_passed": 2,
+    "trials_total": 2,
+    "soundness_error_bound": "<= 2^-122",
+    "verify_ms": 2.1827,
+    "y_head_m61": [
+      3675764,
+      33673030,
+      2305843009205659408,
+      2305843009204380578
+    ],
+    "commitment_sha256": "fcc38ba619cc218b33a2489b30a3618043c6b324336498bc6aaa0364ec4e5a07",
+    "csprng_source": "python_secrets_os_csprng",
+    "challenge_protocol": "post_commitment_os_csprng",
+    "exact_fp_verified": true,
+    "rounded_bf16_consistent": true,
+    "rounded_max_rel_err": 0.00379
+  },
+  "tamper_m61_1bit_caught": true,
+  "tamper_m61_trials_passed": 0,
+  "tamper_bf16_output_caught": true,
+  "tamper_bf16_rel_err": 0.749552,
+  "triton": {
+    "triton_available": false,
+    "cuda_available": false,
+    "triton_runtime": "unverified_no_gpu",
+    "note": "Triton/CUDA not present on this host; GPU kernel compilation & execution are intentionally marked unverified."
+  }
+}

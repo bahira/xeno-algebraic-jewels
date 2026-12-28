@@ -1,0 +1,13 @@
+[configuration]
+entry_symbol = "se3_mitm_godot_init"
+compatibility_minimum = "4.2"
+
+[libraries]
+windows.debug.x86_64 = "res://addons/se3_mitm/bin/se3_mitm.dll"
+windows.release.x86_64 = "res://addons/se3_mitm/bin/se3_mitm.dll"
+linux.debug.x86_64 = "res://addons/se3_mitm/bin/libse3_mitm.so"
+linux.release.x86_64 = "res://addons/se3_mitm/bin/libse3_mitm.so"
+macos.debug = "res://addons/se3_mitm/bin/libse3_mitm.dylib"
+macos.release = "res://addons/se3_mitm/bin/libse3_mitm.dylib"
+web.debug = "res://addons/se3_mitm/bin/se3_mitm.wasm"
+web.release = "res://addons/se3_mitm/bin/se3_mitm.wasm"

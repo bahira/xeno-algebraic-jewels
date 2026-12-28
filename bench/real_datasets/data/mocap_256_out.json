@@ -1,0 +1,1 @@
+{"n_a": 256, "n_b": 256, "composed_poses": 65536, "queries": 20, "block_sz": 16, "build_ms": 0.360, "mitm_avg_ms": 0.6112, "bf_avg_ms": 1.1429, "speedup": 1.87, "avg_blocks_opened": 127.20, "blocks_total": 256, "open_pct": 49.688, "avg_r_rot": 0.0393, "avg_r_trans": 0.0478, "exact": 20, "mitm_ram_kb": 28.0}

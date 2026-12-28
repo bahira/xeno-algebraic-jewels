@@ -5,8 +5,13 @@ build_bench_suite
 *.o
 *.a
 *.so
+*.dll
+*.dylib
 *.exe
 *.out
+python/_build/
+bench/real_datasets/data/*.bin
+bench/real_datasets/data/*.bvh
 
 # OS / editor
 .DS_Store

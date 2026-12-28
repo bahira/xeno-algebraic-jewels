@@ -1,0 +1,51 @@
+{
+  "wasm_path": "sdk/se3_wasm/dist/se3_mitm.wasm",
+  "wasm_bytes": 30775,
+  "wasm_imports": 0,
+  "antipodal_theta_pi_dist": 0,
+  "node_version": "v24.13.0",
+  "benchmarks": [
+    {
+      "n_a": 256,
+      "n_b": 256,
+      "composed_poses": 65536,
+      "queries": 5,
+      "build_ms": 3.17,
+      "wasm_avg_ms": 0.1954,
+      "js_bf_avg_ms": 10.39,
+      "speedup": 53.2,
+      "avg_blocks_opened": 1,
+      "blocks_total": 256,
+      "open_pct": 0.391,
+      "exact": 5
+    },
+    {
+      "n_a": 512,
+      "n_b": 512,
+      "composed_poses": 262144,
+      "queries": 5,
+      "build_ms": 2.36,
+      "wasm_avg_ms": 0.27,
+      "js_bf_avg_ms": 38.12,
+      "speedup": 141.15,
+      "avg_blocks_opened": 1,
+      "blocks_total": 1024,
+      "open_pct": 0.098,
+      "exact": 5
+    },
+    {
+      "n_a": 1024,
+      "n_b": 1024,
+      "composed_poses": 1048576,
+      "queries": 5,
+      "build_ms": 6.7,
+      "wasm_avg_ms": 0.5669,
+      "js_bf_avg_ms": 137.73,
+      "speedup": 242.97,
+      "avg_blocks_opened": 1,
+      "blocks_total": 4096,
+      "open_pct": 0.024,
+      "exact": 5
+    }
+  ]
+}

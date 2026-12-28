@@ -1,0 +1,16 @@
+[package]
+name = "se3_mitm"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Freestanding 0-import WASM + native C-ABI certified SE(3) MITM solver (modulo q ~ -q)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

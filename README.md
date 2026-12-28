@@ -215,6 +215,21 @@ xeno-algebraic-jewels/
   - [`apps/xeno_markowitz_mmr.c`](apps/xeno_markowitz_mmr.c) — single zero-rebuild `DISK_SVD` index running Markowitz rank-8 (`8.05 ms` / `501` blks vs `SEP_BALL` `24.65 ms` / `1,599` blks, `3.06×`) AND exact MMR-4 diversity (`-27%` redundancy).
   - [`apps/se3_mitm_4m.c`](apps/se3_mitm_4m.c) — **`2048² = 4.19M` composed `SE(3)` poses** solved exactly modulo `q ~ −q` in **`0.271 ms`** (`157.03×` vs `42.48 ms` BF, `1/16,384` blocks).
 
+### Plate 09 — R&D Phase 2: Exact `|C₂|=11,520` Quotient, 0-Import WASM & Real External Datasets
+
+Phase 2 extends the codebase with an explicit 2-qubit Clifford quotient (`|C₂| = 11,520`), a freestanding 0-import `se3_mitm.wasm` + Unity/Godot SDK, production OS CSPRNG + SHA-256 post-commitment receipts (`linux_getrandom` / `windows_BCryptGenRandom`), a live PyTorch `2.9.1+cpu` BF16 forward hook (Triton honestly marked `unverified_no_gpu`), and real external dataset benchmarks on Yahoo Finance (32 tickers, 500 days) and CMU MoCap `.bvh` (10 clips, 3,499 strides).
+
+<img src="assets/fig9_phase2_real_datasets_and_clifford.png" alt="Plate 09: Exact C2 quotient, 0-import SE(3) WASM, real Yahoo Finance 32-asset DISK_SVD, and real CMU MoCap SE(3) MITM" width="100%" />
+
+| Phase 2 Deliverable | Path | Key Verified Measurement |
+| :--- | :--- | :--- |
+| **`|C₂|=11,520` Clifford Quotient** | [`xeno-quantum/su4_c2_quotient.c`](https://github.com/bahira/xeno-quantum/blob/main/su4_c2_quotient.c) | Exact `T≤4` MITM: **`1,515×` (`0.85 ms`, 377M circuits)**; `T≤5`: **`0.83 ms` (3.91B)**; `WHT16` `4.4e-16` (`6.18×`). Honest approx B&B: `avg_r: 2.56 → 1.14` (`−55.4%`), `0.67–0.98×` |
+| **`SE(3)` MITM `.wasm` + Game SDKs** | [`sdk/se3_wasm/`](sdk/se3_wasm/README.md) | **`30,775` bytes, `0` imports**, antipodal `0.00e+0`; **`53.2× / 141.2× / 243.0×`** vs JS BF (`256² / 512² / 1024²`, exact `5/5`); Unity C# / WebGL `.jslib` + Godot 4 `.gd` + DLL ctypes PASS |
+| **OS CSPRNG + SHA-256 CLI** | [`apps/xeno_receipt_cli.c`](apps/xeno_receipt_cli.c) | `audit-prod` & `sign-bf16 --csprng`: `linux_getrandom` / `windows_BCryptGenRandom` + post-commitment SHA-256 (`superspear` compat PASS) |
+| **PyTorch BF16 Hook + Triton Stub** | [`python/`](python/xeno_receipt_torch.py) | Live PyTorch `2.9.1+cpu` `256×512` BF16: `2/2 PASS` (`2.18 ms`), 1-bit witness & output tamper CAUGHT. Triton honestly tagged `unverified_no_gpu` |
+| **Real Yahoo Finance (32 assets)** | [`bench/real_datasets/`](bench/real_datasets/bench_real_finance.py) | `500` days (`2024-12-27..2026-12-24`), `32,768` sleeves, `0` rebuilds (`3.65 ms`), **`4/4` exact**, `DISK_SVD` avg **`11.04×`** (R0 `20.66×`, R3 honest `0.97×`). Honest OOS 30d Sharpe: `SVD -0.09`, `Naive +0.22`, `1/N +0.42` |
+| **Real CMU MoCap `.bvh` `SE(3)`** | [`bench/real_datasets/`](bench/real_datasets/bench_real_mocap.py) | `10` clips, `3,499` real 15-frame strides, **`20/20` exact**. `512²`: **`3.09×` vs BF (`1.50 ms`)**, **`266×` faster build & `512×` less RAM** than 7D `cKDTree` (`56 KiB` vs `28 MiB`; post-build `cKDTree` query `0.051 ms`) |
+
 ## Citation & License
 
 MIT License — Copyright © 2026 Romain Abdel-Aal. See [`CITATION.cff`](CITATION.cff) for BibTeX/CFF metadata.

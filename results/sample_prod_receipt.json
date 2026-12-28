@@ -1,0 +1,15 @@
+{
+  "schema": "xeno.freivalds.bf16.receipt.v1",
+  "field_prime": "2^61 - 1 (2305843009213693951)",
+  "bf16_scale": "2^134 (exact integer embedding, normal & subnormal safe)",
+  "matrix_shape": [256, 512],
+  "challenge_seeds": ["0x5e2bd504938c2259", "0x4510157f5e170b9e"],
+  "trials_passed": 2,
+  "soundness_error_bound": "<= 2^-122 (1.88e-37)",
+  "verify_ms": 2.4329,
+  "y_head_m61": [2161727821136278818, 972777519514132160, 504403158278665026, 1801439850949532091],
+  "commitment_sha256": "88cba3f5e2b03e426c4d7b3742d519b438e8ed3da8c12ecf2a70a3a95767138a",
+  "csprng_source": "linux_getrandom",
+  "challenge_protocol": "post_commitment_os_csprng",
+  "sha256_self_test": "PASS"
+}
