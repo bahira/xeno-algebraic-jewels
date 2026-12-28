@@ -33,6 +33,36 @@ jobs:
           ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
             -Iinclude src/xeno_jewels.c bench/bench_suite.c -o /tmp/xj_bench -lm
 
+      - name: Compile & smoke-test standalone apps (-O3 -Werror)
+        run: |
+          ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
+            -Iinclude src/xeno_jewels.c apps/xeno_receipt_cli.c -o /tmp/xj_rcli -lm
+          /tmp/xj_rcli audit-demo /tmp/ci_receipt.json
+          ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
+            -Iinclude src/xeno_jewels.c apps/xeno_markowitz_mmr.c -o /tmp/xj_mmr -lm
+          /tmp/xj_mmr
+          ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
+            -Iinclude src/xeno_jewels.c apps/se3_mitm_4m.c -o /tmp/xj_se3_4m -lm
+          /tmp/xj_se3_4m
+
       - name: Validate committed benchmark JSON & receipt
         run: |
           python3 -c "import json; d=json.load(open('results/benchmarks.json')); r=json.load(open('results/sample_receipt.json')); assert 'su4' in d and 'quad_dinkelbach' in d and 'exact_receipt' in d and 'scale_retrieval' in d; assert r['trials_passed']==2; print('JSON & receipt OK')"
+
+  lean-proofs:
+    name: Lean 4 Proofs (0 sorry, 0 axiom)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify Lean 4 core proofs
+        working-directory: proofs
+        run: |
+          lean --version
+          lean XenoAlgebraicJewels.lean

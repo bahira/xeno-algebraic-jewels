@@ -138,7 +138,43 @@ Freivalds $\{0,1\}$ control & $466/1000$ caught & Buggy; never deploy \\
 \caption{Summary of verified wins and explicit negative boundaries from committed JSON receipts.}
 \end{table}
 
-\section{Conclusion & Reproducibility}
-All experiments, C99 implementations, verification scripts, and 7 figures are archived under MIT license at \url{https://github.com/bahira/xeno-algebraic-jewels} with interactive showcase at \url{https://bahira.github.io/xeno-algebraic-jewels/}. Freivalds receipts guarantee \emph{integrity} only (not confidentiality) and require fresh post-commitment CSPRNG seeds in adversarial protocols.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../assets/fig8_theorem1_and_lean_proofs.png}
+\caption{Exact convergence of measured trace gap divided by Theorem~\ref{thm:sud-eps6}'s closed-form prediction $(\operatorname{Tr} H^3)^2/(72d)\cdot\epsilon^6$ toward $1.00000$ across $\mathrm{SU}(3)$, $\mathrm{SU}(4)$, and $\mathrm{SU}(8)$ (Panel A), machine-checked Lean 4 proof inventory with 27 core theorems, 0 \texttt{sorry}, 0 \texttt{axiom} (Panel B), and the harmonized 7-repository MIT ecosystem (Panel C).}
+\label{fig:thm1-lean}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../assets/fig7_breakthrough_laws.png}
+\caption{Empirical scaling laws (single-threaded C99, \texttt{-O3 -march=native}): universal $\mathrm{SU}(d)$ slope-6 law ($d=3,4,8$), $\mathrm{SE}(3)$ MITM up to $2048^2 = 4.19\times 10^6$ poses ($128.56\times$, $1/16{,}384$ blocks), $\mathrm{GIGA\text{-}1B}$ bucket-size crossover ($\mathrm{BSZ}^* \approx 310$) with real transformer KV layers overlaid, and \texttt{DISK\_SVD} vs.\ \texttt{SEP\_BALL} pruning ratio across covariance rank $r=1..16$.}
+\label{fig:scaling-laws}
+\end{figure*}
+
+\section{Machine-Checked Formal Verification (Lean 4)}
+To eliminate silent algebraic errors in pruning inequalities and rounding slack, \texttt{proofs/XenoAlgebraicJewels.lean} formalizes \textbf{27 theorems} in pure Lean 4 core (\texttt{leanprover/lean4:v4.36.0}, zero Mathlib dependencies, \textbf{0 \texttt{sorry}}, \textbf{0 \texttt{axiom}}), verified by CI in both \texttt{bahira/xeno-algebraic-jewels} and \texttt{bahira/xeno}:
+\begin{itemize}
+  \item \emph{Sign-safe rounding \& BITBUCKET:} outward slack guarantees and dual monotonicity $\min(\mathrm{BM}, \mathrm{Dis}) \le L_\infty$.
+  \item \emph{\texttt{DISK\_SVD} spectral bound:} admissibility, squaring monotonicity, and dominance over row-sum Cauchy--Schwarz.
+  \item \emph{Dinkelbach pruning:} zero false negatives under parametric threshold pruning and fractional optimality equivalence.
+  \item \emph{$\mathrm{SE}(3)$ $\mathbb{Z}_2$ MITM:} rotation, Lipschitz translation, and combined weighted block-pair lower bounds.
+  \item \emph{Theorem~\ref{thm:sud-eps6} core \& $\mathbb{Z}_4$:} $2a(r-a)\le b^2$, exact vanishing for zero imaginary trace ($\mathrm{SU}(2)$), and invariance under multiplication by $\{1, i, -1, -i\}$.
+  \item \emph{BF16 \& Freivalds:} positivity of the $2^{134}$ integer shift (normals and subnormals), exact Mersenne constant $M_{61}=2^{61}-1$, and constructive $\{0,1\}$ miss witness.
+\end{itemize}
+
+\section{Conclusion \& Reproducibility}
+All experiments, C99 implementations, standalone apps (\texttt{apps/}), Lean 4 proofs (\texttt{proofs/}), and 8 figures are archived under MIT license at \url{https://github.com/bahira/xeno-algebraic-jewels} with interactive showcase at \url{https://bahira.github.io/xeno-algebraic-jewels/}. Freivalds receipts guarantee \emph{integrity} only (not confidentiality) and require fresh post-commitment CSPRNG seeds in adversarial protocols.
+
+\begin{thebibliography}{9}
+\bibitem{kulisch2008} U. Kulisch, \emph{Computer Arithmetic and Validity: Theory, Implementation, and Applications}, De Gruyter, 2008.
+\bibitem{freivalds1979} R. Freivalds, ``Fast probabilistic algorithms,'' in \emph{Proc. MFCS}, LNCS 74, Springer, 1979, pp. 57--69.
+\bibitem{dinkelbach1967} W. Dinkelbach, ``On nonlinear fractional programming,'' \emph{Management Science}, 13(7):492--498, 1967.
+\bibitem{markowitz1952} H. Markowitz, ``Portfolio selection,'' \emph{J. Finance}, 7(1):77--91, 1952.
+\bibitem{dawson2006} C. M. Dawson and M. A. Nielsen, ``The Solovay--Kitaev algorithm,'' \emph{Quantum Inf. Comput.}, 6(1):81--95, 2006.
+\bibitem{ross2016} N. J. Ross and P. Selinger, ``Optimal ancilla-free Clifford+$T$ approximation of $z$-rotations,'' \emph{Quantum Inf. Comput.}, 16:901--953, 2016.
+\bibitem{sola2018} J. Sol\`a, J. Deray, and D. Atchuthan, ``A micro Lie theory for state estimation in robotics,'' \emph{arXiv:1812.01537}, 2018.
+\bibitem{demoura2021} L. de Moura and S. Ullrich, ``The Lean 4 theorem prover and programming language,'' in \emph{Proc. CADE-28}, LNCS 12699, Springer, 2021.
+\end{thebibliography}
 
 \end{document}

@@ -5,6 +5,8 @@
 **Certified exact numerics, non-commutative `SU(4)` gate synthesis, general-rank quadratic Dinkelbach, and sub-millisecond-class scale softmax — in pure C99 with zero external dependencies.**
 
 [![CI](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml/badge.svg)](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml)
+[![Lean 4](https://img.shields.io/badge/Lean%204-27%20theorems%20%C2%B7%200%20sorry-2EC4B6?style=flat-square)](proofs/XenoAlgebraicJewels.lean)
+[![Preprint PDF](https://img.shields.io/badge/Preprint-PDF%20%2B%20LaTeX-D9A441?style=flat-square)](paper/xeno_algebraic_jewels_paper.pdf)
 [![GitHub Pages](https://img.shields.io/badge/Live%20Showcase-GitHub%20Pages-2EC4B6?style=flat-square&logo=github)](https://bahira.github.io/xeno-algebraic-jewels/)
 [![C99](https://img.shields.io/badge/standard-C99-D9A441?style=flat-square&logo=c&logoColor=white)](include/xeno_jewels.h)
 [![Zero Dependencies](https://img.shields.io/badge/deps-libc%20%2B%20libm%20only-2EC4B6?style=flat-square)](Makefile)
@@ -197,9 +199,17 @@ xeno-algebraic-jewels/
 
 ---
 
-## Standalone Flagship Apps & Preprint Paper
+### Plate 08 — Exact Theorem 1 Constant, Lean 4 Formal Proofs & 7-Repo MIT Ecosystem
 
-- **Preprint paper (`paper/`):** [`paper/xeno_algebraic_jewels_paper.tex`](paper/xeno_algebraic_jewels_paper.tex) + [`paper/verify_theorem1.py`](paper/verify_theorem1.py) proving the **exact closed-form constant** $\frac{(\operatorname{Tr} H^3)^2}{72 d}\epsilon^6 + O(\epsilon^8)$ on $\mathrm{SU}(d)$ (verified ratios **`1.000471`** on `SU(3)`, **`1.000258`** on `SU(4)`, **`0.998871`** on `SU(8)`, and identically **`0.00`** for `SU(2)` and Pauli string $X\otimes Z$).
+[`proofs/XenoAlgebraicJewels.lean`](proofs/XenoAlgebraicJewels.lean) machine-checks **27 core theorems** (`leanprover/lean4:v4.36.0`, **0 `sorry`, 0 `axiom`, zero Mathlib**), mirrored into `bahira/xeno/.github/workflows/lean.yml`. Plate 08 shows Theorem 1's ratio converging to `1.00000` (`1.000471` on `SU(3)`, `1.000258` on `SU(4)`, `0.998871` on `SU(8)` at `ε=0.075`), exact `0.00` gap on `SU(2)` and Pauli string $X \otimes Z$, and the full 7-repo MIT architecture.
+
+<img src="assets/fig8_theorem1_and_lean_proofs.png" alt="Plate 08: Exact Theorem 1 convergence, 27 Lean 4 theorems, and 7-repo MIT architecture" width="100%" />
+
+## Preprint Paper, Lean 4 Proofs, Reports & Standalone Apps
+
+- **Preprint paper ([`paper/`](paper/README.md)):** [**Compiled A4 PDF (`xeno_algebraic_jewels_paper.pdf`)**](paper/xeno_algebraic_jewels_paper.pdf) · [`xeno_algebraic_jewels_paper.tex`](paper/xeno_algebraic_jewels_paper.tex) · [`verify_theorem1.py`](paper/verify_theorem1.py)
+- **Lean 4 formal proofs ([`proofs/`](proofs/XenoAlgebraicJewels.lean)):** 27 theorems, `0 sorry`, `0 axiom`, zero Mathlib (`lean proofs/XenoAlgebraicJewels.lean`)
+- **Reports ([`reports/`](reports/)):** [`TECHNICAL_DEEP_DIVE_2026-12-28.md`](reports/TECHNICAL_DEEP_DIVE_2026-12-28.md) · [`PRODUCT_AND_MONETIZATION_BLUEPRINT.md`](reports/PRODUCT_AND_MONETIZATION_BLUEPRINT.md)
 - **Standalone C99 apps ([`apps/README.md`](apps/README.md)):**
   - [`apps/xeno_receipt_cli.c`](apps/xeno_receipt_cli.c) — `BF16` Freivalds compute-receipt CLI (`audit-demo`, `sign-bf16`, `verify-bf16`, exit `0` / `2`), validated live by `superspear/scripts/eval-gb10-receipt.py`.
   - [`apps/xeno_markowitz_mmr.c`](apps/xeno_markowitz_mmr.c) — single zero-rebuild `DISK_SVD` index running Markowitz rank-8 (`8.05 ms` / `501` blks vs `SEP_BALL` `24.65 ms` / `1,599` blks, `3.06×`) AND exact MMR-4 diversity (`-27%` redundancy).
