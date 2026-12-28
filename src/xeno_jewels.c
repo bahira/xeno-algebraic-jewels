@@ -1591,3 +1591,363 @@ size_t xj_valuation_rbf_prefilter_f32(
     }
     return pruned;
 }
+
+/* ============================================================================
+ * PART 6 — Certified Plato's Key (Procrustes + Adjoint) & Guarded J-56
+ * ============================================================================ */
+
+int xj_plato_key_init(xj_plato_key_t *k, int dim) {
+    if (!k || dim < 1 || dim > 256) return -1;
+    memset(k, 0, sizeof(*k));
+    k->dim = dim;
+    k->scale = 1.0;
+    k->orth_err = 0.0;
+    k->R = (double *)calloc((size_t)dim * (size_t)dim, sizeof(double));
+    if (!k->R) {
+        k->dim = 0;
+        return -1;
+    }
+    for (int i = 0; i < dim; i++) k->R[(size_t)i * (size_t)dim + (size_t)i] = 1.0;
+    return 0;
+}
+
+void xj_plato_key_free(xj_plato_key_t *k) {
+    if (!k) return;
+    free(k->R);
+    memset(k, 0, sizeof(*k));
+}
+
+static int xj_plato_invert_gj(const double *M, double *Minv, double *aug, int dim) {
+    int stride = 2 * dim;
+    for (int r = 0; r < dim; r++) {
+        for (int c = 0; c < dim; c++) {
+            aug[(size_t)r * (size_t)stride + (size_t)c] = M[(size_t)r * (size_t)dim + (size_t)c];
+            aug[(size_t)r * (size_t)stride + (size_t)(dim + c)] = (r == c) ? 1.0 : 0.0;
+        }
+    }
+    for (int col = 0; col < dim; col++) {
+        int piv_row = col;
+        double piv_abs = fabs(aug[(size_t)col * (size_t)stride + (size_t)col]);
+        for (int r = col + 1; r < dim; r++) {
+            double v = fabs(aug[(size_t)r * (size_t)stride + (size_t)col]);
+            if (v > piv_abs) { piv_abs = v; piv_row = r; }
+        }
+        if (!(piv_abs > 1e-30) || !isfinite(piv_abs)) return -1;
+        if (piv_row != col) {
+            for (int c = col; c < stride; c++) {
+                double tmp = aug[(size_t)col * (size_t)stride + (size_t)c];
+                aug[(size_t)col * (size_t)stride + (size_t)c] = aug[(size_t)piv_row * (size_t)stride + (size_t)c];
+                aug[(size_t)piv_row * (size_t)stride + (size_t)c] = tmp;
+            }
+        }
+        double inv_p = 1.0 / aug[(size_t)col * (size_t)stride + (size_t)col];
+        if (!isfinite(inv_p)) return -1;
+        double *row_c = aug + (size_t)col * (size_t)stride;
+        for (int c = col; c < stride; c++) row_c[c] *= inv_p;
+        for (int r = 0; r < dim; r++) {
+            if (r == col) continue;
+            double *row_r = aug + (size_t)r * (size_t)stride;
+            double f = row_r[col];
+            if (f == 0.0) continue;
+            row_r[col] = 0.0;
+            for (int c = col + 1; c < stride; c++) row_r[c] -= f * row_c[c];
+        }
+    }
+    for (int r = 0; r < dim; r++) {
+        for (int c = 0; c < dim; c++) {
+            double v = aug[(size_t)r * (size_t)stride + (size_t)(dim + c)];
+            if (!isfinite(v)) return -1;
+            Minv[(size_t)r * (size_t)dim + (size_t)c] = v;
+        }
+    }
+    return 0;
+}
+
+static double xj_plato_mat_norm1(const double *M, int dim) {
+    double best = 0.0;
+    for (int c = 0; c < dim; c++) {
+        double s = 0.0;
+        for (int r = 0; r < dim; r++) s += fabs(M[(size_t)r * (size_t)dim + (size_t)c]);
+        if (s > best) best = s;
+    }
+    return best;
+}
+
+static double xj_plato_mat_norminf(const double *M, int dim) {
+    double best = 0.0;
+    for (int r = 0; r < dim; r++) {
+        double s = 0.0;
+        for (int c = 0; c < dim; c++) s += fabs(M[(size_t)r * (size_t)dim + (size_t)c]);
+        if (s > best) best = s;
+    }
+    return best;
+}
+
+int xj_plato_fit_procrustes(
+    const double *A, const double *B,
+    int n_anchors, int dim, int max_higham_iters,
+    xj_plato_key_t *out
+) {
+    if (!A || !B || !out || dim < 1 || dim > 256 || n_anchors < dim) return -1;
+    int max_it = (max_higham_iters <= 0) ? 40 : max_higham_iters;
+    if (xj_plato_key_init(out, dim) != 0) return -1;
+
+    size_t dd = (size_t)dim * (size_t)dim;
+    double *M = (double *)calloc(dd, sizeof(double));
+    double *Rinv = (double *)malloc(dd * sizeof(double));
+    double *Rnew = (double *)malloc(dd * sizeof(double));
+    double *aug = (double *)malloc(dd * 2u * sizeof(double));
+    if (!M || !Rinv || !Rnew || !aug) {
+        free(M); free(Rinv); free(Rnew); free(aug);
+        xj_plato_key_free(out);
+        return -1;
+    }
+
+    /* M = B^T A (dim x dim) and ||A||_F^2 */
+    double a_fn2 = 0.0;
+    for (int i = 0; i < n_anchors; i++) {
+        const double *ai = A + (size_t)i * (size_t)dim;
+        const double *bi = B + (size_t)i * (size_t)dim;
+        for (int r = 0; r < dim; r++) {
+            double br = bi[r];
+            double *mr = M + (size_t)r * (size_t)dim;
+            for (int c = 0; c < dim; c++) mr[c] += br * ai[c];
+            a_fn2 += ai[r] * ai[r];
+        }
+    }
+    double m_fn2 = 0.0;
+    for (size_t i = 0; i < dd; i++) m_fn2 += M[i] * M[i];
+    double m_fn = sqrt(m_fn2);
+    if (!(a_fn2 > 1e-30) || !(m_fn > 1e-30) || !isfinite(a_fn2) || !isfinite(m_fn)) {
+        free(M); free(Rinv); free(Rnew); free(aug);
+        xj_plato_key_free(out);
+        return -1;
+    }
+
+    /* Initialize R = M / ||M||_F */
+    double inv_mfn = 1.0 / m_fn;
+    for (size_t i = 0; i < dd; i++) out->R[i] = M[i] * inv_mfn;
+
+    /* Higham polar iteration: R <- 0.5 * (gamma * R + (1/gamma) * R^{-T}) */
+    for (int it = 0; it < max_it; it++) {
+        if (xj_plato_invert_gj(out->R, Rinv, aug, dim) != 0) {
+            free(M); free(Rinv); free(Rnew); free(aug);
+            xj_plato_key_free(out);
+            return -1;
+        }
+        double n1 = xj_plato_mat_norm1(out->R, dim);
+        double ni = xj_plato_mat_norminf(out->R, dim);
+        double i1 = xj_plato_mat_norm1(Rinv, dim);
+        double ii = xj_plato_mat_norminf(Rinv, dim);
+        double gamma = 1.0;
+        if (n1 > 0.0 && ni > 0.0 && i1 > 0.0 && ii > 0.0) {
+            gamma = sqrt(sqrt((i1 * ii) / (n1 * ni)));
+            if (!isfinite(gamma) || gamma <= 0.0) gamma = 1.0;
+        }
+        double inv_g = 1.0 / gamma;
+        double diff2 = 0.0;
+        for (int r = 0; r < dim; r++) {
+            for (int c = 0; c < dim; c++) {
+                size_t idx = (size_t)r * (size_t)dim + (size_t)c;
+                size_t idx_t = (size_t)c * (size_t)dim + (size_t)r;
+                double nv = 0.5 * (gamma * out->R[idx] + inv_g * Rinv[idx_t]);
+                double df = nv - out->R[idx];
+                diff2 += df * df;
+                Rnew[idx] = nv;
+            }
+        }
+        memcpy(out->R, Rnew, dd * sizeof(double));
+        if (sqrt(diff2) < 1e-12) break;
+    }
+
+    /* scale = tr(R^T M) / ||A||_F^2 */
+    double tr_rtm = 0.0;
+    for (size_t i = 0; i < dd; i++) tr_rtm += out->R[i] * M[i];
+    out->scale = tr_rtm / a_fn2;
+
+    /* orth_err = ||R R^T - I||_F */
+    double oe2 = 0.0;
+    for (int i = 0; i < dim; i++) {
+        const double *ri = out->R + (size_t)i * (size_t)dim;
+        for (int j = 0; j < dim; j++) {
+            const double *rj = out->R + (size_t)j * (size_t)dim;
+            double dot = 0.0;
+            for (int c = 0; c < dim; c++) dot += ri[c] * rj[c];
+            double err = (i == j) ? (dot - 1.0) : dot;
+            oe2 += err * err;
+        }
+    }
+    out->orth_err = sqrt(oe2);
+
+    free(M); free(Rinv); free(Rnew); free(aug);
+    return 0;
+}
+
+void xj_plato_apply_forward(const xj_plato_key_t *k, const float *v_in, float *v_out) {
+    if (!k || !k->R || !v_in || !v_out || k->dim < 1) return;
+    int dim = k->dim;
+    double s = k->scale;
+    double stack_buf[256];
+    double *tmp = (dim <= 256) ? stack_buf : (double *)malloc((size_t)dim * sizeof(double));
+    if (!tmp) return;
+    for (int r = 0; r < dim; r++) {
+        const double *row = k->R + (size_t)r * (size_t)dim;
+        double acc = 0.0;
+        for (int c = 0; c < dim; c++) acc += row[c] * (double)v_in[c];
+        tmp[r] = s * acc;
+    }
+    for (int r = 0; r < dim; r++) v_out[r] = (float)tmp[r];
+    if (tmp != stack_buf) free(tmp);
+}
+
+void xj_plato_apply_adjoint(const xj_plato_key_t *k, const float *q_in, float *q_out) {
+    if (!k || !k->R || !q_in || !q_out || k->dim < 1) return;
+    int dim = k->dim;
+    double s = k->scale;
+    double stack_buf[256];
+    double *tmp = (dim <= 256) ? stack_buf : (double *)malloc((size_t)dim * sizeof(double));
+    if (!tmp) return;
+    for (int c = 0; c < dim; c++) tmp[c] = 0.0;
+    for (int r = 0; r < dim; r++) {
+        double qr = (double)q_in[r];
+        const double *row = k->R + (size_t)r * (size_t)dim;
+        for (int c = 0; c < dim; c++) tmp[c] += row[c] * qr;
+    }
+    for (int c = 0; c < dim; c++) q_out[c] = (float)(s * tmp[c]);
+    if (tmp != stack_buf) free(tmp);
+}
+
+int xj_plato_giga_query_thermo(
+    const xj_giga_t *g_donor, const xj_plato_key_t *key,
+    const float *Q_receiver, double beta, double delta_cut,
+    int use_histogram, xj_giga_result_t *out
+) {
+    if (!g_donor || !key || !key->R || !Q_receiver || !out || key->dim != g_donor->dim) return -1;
+    int dim = key->dim;
+    float stack_q[256];
+    float *q_donor = (dim <= 256) ? stack_q : (float *)malloc((size_t)dim * sizeof(float));
+    if (!q_donor) return -1;
+    xj_plato_apply_adjoint(key, Q_receiver, q_donor);
+    xj_giga_query_thermo(g_donor, q_donor, beta, delta_cut, use_histogram, out);
+    if (q_donor != stack_q) free(q_donor);
+    return 0;
+}
+
+int xj_plato_quad_dinkelbach_bb(
+    const xj_quad_index_t *idx_donor, const xj_plato_key_t *key,
+    const float *Q_num_receiver, double c_num,
+    int n_terms, const xj_quad_term_t *terms_receiver,
+    double c_den, xj_quad_lb_mode_t mode, int max_iters,
+    xj_quad_result_t *out_res
+) {
+    if (!idx_donor || !key || !key->R || !Q_num_receiver || !out_res ||
+        key->dim != idx_donor->dim || n_terms < 0 || (n_terms > 0 && !terms_receiver)) {
+        return -1;
+    }
+    int dim = key->dim;
+    float stack_q[256];
+    float *q_donor = (dim <= 256) ? stack_q : (float *)malloc((size_t)dim * sizeof(float));
+    if (!q_donor) return -1;
+    xj_plato_apply_adjoint(key, Q_num_receiver, q_donor);
+
+    size_t total_rows = 0;
+    for (int m = 0; m < n_terms; m++) {
+        if (terms_receiver[m].n_rows < 0 || (terms_receiver[m].n_rows > 0 && !terms_receiver[m].rows)) {
+            if (q_donor != stack_q) free(q_donor);
+            return -1;
+        }
+        total_rows += (size_t)terms_receiver[m].n_rows;
+    }
+
+    xj_quad_term_t *terms_donor = NULL;
+    float *rows_donor = NULL;
+    if (n_terms > 0) {
+        terms_donor = (xj_quad_term_t *)malloc((size_t)n_terms * sizeof(xj_quad_term_t));
+        if (total_rows > 0) {
+            rows_donor = (float *)malloc(total_rows * (size_t)dim * sizeof(float));
+        }
+        if (!terms_donor || (total_rows > 0 && !rows_donor)) {
+            free(terms_donor);
+            free(rows_donor);
+            if (q_donor != stack_q) free(q_donor);
+            return -1;
+        }
+        size_t off = 0;
+        for (int m = 0; m < n_terms; m++) {
+            int nr = terms_receiver[m].n_rows;
+            terms_donor[m].n_rows = nr;
+            terms_donor[m].rows = (nr > 0) ? (rows_donor + off * (size_t)dim) : NULL;
+            for (int j = 0; j < nr; j++) {
+                const float *src = terms_receiver[m].rows + (size_t)j * (size_t)dim;
+                float *dst = rows_donor + (off + (size_t)j) * (size_t)dim;
+                xj_plato_apply_adjoint(key, src, dst);
+            }
+            off += (size_t)nr;
+        }
+    }
+
+    int rc = xj_quad_dinkelbach_bb(
+        idx_donor, q_donor, c_num, n_terms, terms_donor, c_den, mode, max_iters, out_res);
+
+    free(terms_donor);
+    free(rows_donor);
+    if (q_donor != stack_q) free(q_donor);
+    return rc;
+}
+
+int xj_plato_j56_project_guarded(
+    const float *q, const float *top_keys, int k_top, int dim,
+    double conc_threshold, float *q_out,
+    int *triggered_out, double *conc_out
+) {
+    if (!q || !top_keys || !q_out || k_top <= 0 || dim <= 0) return -1;
+    double stack_u[256];
+    double *u_hat = (dim <= 256) ? stack_u : (double *)malloc((size_t)dim * sizeof(double));
+    if (!u_hat) return -1;
+    for (int d = 0; d < dim; d++) u_hat[d] = 0.0;
+
+    int valid = 0;
+    for (int i = 0; i < k_top; i++) {
+        const float *ki = top_keys + (size_t)i * (size_t)dim;
+        double n2 = 0.0;
+        for (int d = 0; d < dim; d++) n2 += (double)ki[d] * (double)ki[d];
+        if (n2 <= 1e-24) continue;
+        double inv = 1.0 / sqrt(n2);
+        for (int d = 0; d < dim; d++) u_hat[d] += (double)ki[d] * inv;
+        valid++;
+    }
+
+    double conc = 0.0;
+    double mean_n2 = 0.0;
+    for (int d = 0; d < dim; d++) mean_n2 += u_hat[d] * u_hat[d];
+    double mean_n = sqrt(mean_n2);
+    if (valid > 0 && mean_n > 1e-12) {
+        double inv_m = 1.0 / mean_n;
+        for (int d = 0; d < dim; d++) u_hat[d] *= inv_m;
+        double sum_cos = 0.0;
+        for (int i = 0; i < k_top; i++) {
+            const float *ki = top_keys + (size_t)i * (size_t)dim;
+            double n2 = 0.0;
+            for (int d = 0; d < dim; d++) n2 += (double)ki[d] * (double)ki[d];
+            if (n2 <= 1e-24) continue;
+            double dot = 0.0;
+            for (int d = 0; d < dim; d++) dot += (double)ki[d] * u_hat[d];
+            sum_cos += dot / sqrt(n2);
+        }
+        conc = sum_cos / (double)valid;
+    }
+    if (conc_out) *conc_out = conc;
+
+    if (valid > 0 && mean_n > 1e-12 && conc >= conc_threshold) {
+        if (triggered_out) *triggered_out = 1;
+        double dot = 0.0;
+        for (int d = 0; d < dim; d++) dot += (double)q[d] * u_hat[d];
+        for (int d = 0; d < dim; d++) q_out[d] = (float)((double)q[d] - dot * u_hat[d]);
+    } else {
+        if (triggered_out) *triggered_out = 0;
+        if (q_out != q) memcpy(q_out, q, (size_t)dim * sizeof(float));
+    }
+
+    if (u_hat != stack_u) free(u_hat);
+    return 0;
+}

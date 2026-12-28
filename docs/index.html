@@ -695,6 +695,7 @@
       <a href="#lab-su4">SU(4) O(ε⁶)</a>
       <a href="#lab-freivalds">Freivalds Fₚ</a>
       <a href="#plates">Plates</a>
+      <a href="#part6">Part 6 · 11/11</a>
       <a href="#envelope">Envelope</a>
     </nav>
     <span class="badge-c99">C99 · LEAN 4 · MIT</span>
@@ -714,7 +715,7 @@
     <div class="hero-actions">
       <a class="btn btn-primary" href="#lab-freivalds">Try Live Forgery Simulator →</a>
       <a class="btn btn-secondary" href="paper.pdf">Read Preprint PDF</a>
-      <a class="btn btn-secondary" href="#plates">Plates 01–10</a>
+      <a class="btn btn-secondary" href="#plates">Plates 01–11</a>
       <div class="cmd-pill">
         <span id="quickstart-cmd">bash scripts/reproduce_all.sh &amp;&amp; python3 scripts/generate_figures.py</span>
         <button type="button" id="copy-cmd">COPY</button>
@@ -828,9 +829,13 @@
   <!-- PLATES GALLERY -->
   <section class="band" id="plates">
     <div class="sec-eyebrow">Empirical Figures · Generated Directly From benchmarks.json</div>
-    <h2 class="sec-title">Monograph Plates 01–10</h2>
+    <h2 class="sec-title">Monograph Plates 01–11</h2>
     <p class="sec-desc">Click any plate to inspect full-resolution 200–240 DPI details. Every chart, ratio, and error bound is generated programmatically from <code>results/*.json</code>.</p>
     <div class="gallery">
+      <figure class="plate wide" data-src="assets/fig11_plato_and_top10_gates.png">
+        <img src="assets/fig11_plato_and_top10_gates.png" alt="Plate 11: Plato's Key held-out cosine and zero-rebuild 0 FN, guarded J-56 trap recovery, KV-clusterability regularization, and Top 10 Must-Haves + MH-11 11/11 PASS scorecard" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 11 · PART 6 &amp; 11/11</strong><span>Plato's Key (0.99991 / 0.99995 / 1.00000, 0 FN), Guarded J-56 (100% / 0.0%), KV-clusterability (-0.625→18.844 b), Lean 4 40 thms &amp; 11/11 PASS receipt (4a81af60…0f80)</span></figcaption>
+      </figure>
       <figure class="plate wide" data-src="assets/fig10_phase3_mahler_entropy_valuation.png">
         <img src="assets/fig10_phase3_mahler_entropy_valuation.png" alt="Plate 10: Ghost operator 2-U Mahler vs local p-adic decay, O(N log N) vs LU, subgroup saturation, and 0-mul valuation RBF filter" loading="lazy" />
         <figcaption class="plate-cap"><strong>PLATE 10 · PHASE 3</strong><span>Ghost (2−U) Mahler log(2) &amp; 555× vs LU, CRT 0/1000 vs F₆₁ 1000/1000, C₂ saturation certs, 34 Lean 4 theorems &amp; 0-mul RBF filter (7.8× vs expf)</span></figcaption>
@@ -871,6 +876,43 @@
         <img src="assets/fig6_ecosystem_integrations.png" alt="Plate 06: Live ecosystem integrations with SPEAR, VAEKTOR, and real xeno-kv dumps" loading="lazy" />
         <figcaption class="plate-cap"><strong>PLATE 06</strong><span>Ecosystem integrations: SE(3) MITM 108×, SPEAR fused 18×, VAEKTOR parity 2.6e-15 &amp; honest real-KV limit</span></figcaption>
       </figure>
+    </div>
+  </section>
+
+  <!-- PART 6: PLATO'S KEY & TOP 10 MUST-HAVES (11/11 PASS) -->
+  <section class="band" id="part6">
+    <div class="sec-eyebrow">Part 6 · Certified Plato's Key &amp; Adjoint · Lean 4 (40 Theorems)</div>
+    <h2 class="sec-title">Plato's Key, Zero-Rebuild Adjoint &amp; Top 10 Must-Haves (11/11 PASS)</h2>
+    <p class="sec-desc">
+      Higham-polar Procrustes alignment (<code>xj_plato_fit_procrustes</code>) lets a receiver query unchanged donor
+      <code>GIGA-1B</code> and <code>Quad-Dinkelbach</code> indexes with <strong>0 rebuilds &amp; 0 FN</strong>.
+      Section 8 of <code>proofs/XenoAlgebraicJewels.lean</code> brings machine-checked proofs to <strong>40 theorems</strong> (<code>0 sorry, 0 axiom</code>).
+      Canonical receipt: <code>4a81af60dd7d5568fac70dbdbb028cac4a5240019c85bd9c9af44278e8bf0f80</code>.
+    </p>
+    <div class="table-wrap">
+      <table class="env">
+        <thead>
+          <tr>
+            <th>Gate</th>
+            <th>Status</th>
+            <th>Measured Receipt (Strict JSON)</th>
+            <th>Honest Limit / Provenance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>MH-1 · Standalone weights</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">Qwen2-2L reload Δlogit=0.0 · SHA256 4/4 · Ed25519 valid</td><td style="color:var(--muted);">Cached Qwen2.5-0.5B base verified; 2L mini used for CPU export test</td></tr>
+          <tr><td><strong>MH-2 · Skydive Duo bridges</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">0.0% init PPL drift · M1 +0.9908/+0.9903 · Plato +0.8255/+0.8493</td><td style="color:var(--muted);"><code>plato_real_bench.json</code> pairs real 896-d targets with synthetic harmonic/patch features</td></tr>
+          <tr><td><strong>MH-3 · Freivalds F₆₁ receipts</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">4/4 Qwen layers (2/2 trials) · P[miss]≤2⁻¹²² · rel≤3.855e-3</td><td style="color:var(--muted);">Verifies exact 2¹³⁴-scaled dots; rounded BF16 rel err audited separately</td></tr>
+          <tr><td><strong>MH-4 · 0-mul valuation prune</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">Qwen τ=1e-4: 44.5% bitord / 8.57% dyadic · 0 FN · cos=0.999933</td><td style="color:var(--muted);">τ=1e-2 drops Qwen2.5 cosine to 0.9246; keep τ≤1e-4</td></tr>
+          <tr><td><strong>MH-5 · Kulisch92 0-ULP MT</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">3×N=65,536: 1 hex, 0 ULP (12 sched.) · d=896 outliers 16/16</td><td style="color:var(--muted);">4T/8T invariance requires merging unrounded 92-limb accumulators before final rounding</td></tr>
+          <tr><td><strong>MH-6 · KV-clusterability loss</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">Stock 1.108 b · L0.k_proj[:64] −0.625→18.844 b (dot_corr=0.9792)</td><td style="color:var(--muted);">Raw <code>k_proj.bias[:64]</code> has outliers (|max|=130.0); unbiased weight-only reported</td></tr>
+          <tr><td><strong>MH-7 · XENO v7 BF16 archive</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">XV7A-v2-packed · 723,200→496,342 B (ratio=0.686314) · bit_exact</td><td style="color:var(--muted);">Lossless BF16 roundtrip verified on 2L mini slice</td></tr>
+          <tr><td><strong>MH-8 · superspear ops parity</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">6 ops (100k pts [-12,12]): 4.69×–27.44× vs libm f32</td><td style="color:var(--muted);">No RMSNorm in <code>superspear/include</code>; algebraic sigmoid decays as 1/x²</td></tr>
+          <tr><td><strong>MH-9 · Audio/Image spectral</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">Mahler 0.693147 (min_spec=1.5206) · 2D RBF 69.82%/74.33% (0 FN)</td><td style="color:var(--muted);">Conv1D 1-bit tamper caught via Freivalds F₆₁</td></tr>
+          <tr><td><strong>MH-10 · Multi-repo CI receipt</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">9/9 core · Lean 4 40 thms (0 sorry, 0 axiom) · SHA-256 4a81af60…0f80</td><td style="color:var(--muted);">Canonical sorted-JSON SHA-256 across MH-1..MH-9 &amp; MH-11</td></tr>
+          <tr><td><strong>MH-11 · Plato Key &amp; Adjoint ★</strong></td><td><span class="pill-st win">PASS</span></td><td class="mono">11/11 checks · GIGA 16/16 &amp; Quad 8/8 (0 FN) · J-56 100%/0.0%</td><td style="color:var(--muted);">0 donor rebuilds; clean antipodal 50/50 bitwise preserved; isotropic max_conc=0.3017</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 

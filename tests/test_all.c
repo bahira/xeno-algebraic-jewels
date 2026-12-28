@@ -410,12 +410,263 @@ static int test_phase3_spectral_entropy_valuation(void) {
     return 0;
 }
 
+static void random_orthogonal_f64(double *Q, int dim) {
+    for (int i = 0; i < dim * dim; i++) Q[i] = rnorm();
+    /* Modified Gram-Schmidt */
+    for (int r = 0; r < dim; r++) {
+        for (int p = 0; p < r; p++) {
+            double dot = 0.0;
+            for (int c = 0; c < dim; c++) dot += Q[r * dim + c] * Q[p * dim + c];
+            for (int c = 0; c < dim; c++) Q[r * dim + c] -= dot * Q[p * dim + c];
+        }
+        double n2 = 0.0;
+        for (int c = 0; c < dim; c++) n2 += Q[r * dim + c] * Q[r * dim + c];
+        double inv = 1.0 / sqrt(n2);
+        for (int c = 0; c < dim; c++) Q[r * dim + c] *= inv;
+    }
+}
+
+static int test_part6_plato_key(void) {
+    /* 1. Procrustes recovery for D=16 and D=64 with scale=1.85 + adjoint identity */
+    const int dims[2] = { 16, 64 };
+    const double true_scale = 1.85;
+    double max_orth = 0.0, max_s_err = 0.0, max_adj_err = 0.0;
+    for (int di = 0; di < 2; di++) {
+        int dim = dims[di];
+        int n_anc = dim * 4;
+        double *R_true = (double *)malloc((size_t)dim * (size_t)dim * sizeof(double));
+        double *A = (double *)malloc((size_t)n_anc * (size_t)dim * sizeof(double));
+        double *B = (double *)malloc((size_t)n_anc * (size_t)dim * sizeof(double));
+        random_orthogonal_f64(R_true, dim);
+        for (int i = 0; i < n_anc; i++) {
+            for (int c = 0; c < dim; c++) A[i * dim + c] = rnorm();
+            for (int r = 0; r < dim; r++) {
+                double acc = 0.0;
+                for (int c = 0; c < dim; c++) acc += R_true[r * dim + c] * A[i * dim + c];
+                B[i * dim + r] = true_scale * acc;
+            }
+        }
+        xj_plato_key_t key;
+        if (xj_plato_fit_procrustes(A, B, n_anc, dim, 40, &key) != 0) {
+            fprintf(stderr, "FAIL plato fit D=%d\n", dim);
+            free(R_true); free(A); free(B); return 1;
+        }
+        if (key.orth_err > max_orth) max_orth = key.orth_err;
+        double serr = fabs(key.scale - true_scale);
+        if (serr > max_s_err) max_s_err = serr;
+        if (key.orth_err >= 1e-10 || serr >= 1e-3) {
+            fprintf(stderr, "FAIL plato D=%d orth_err=%.3e scale=%.6f (true=%.2f)\n",
+                    dim, key.orth_err, key.scale, true_scale);
+            xj_plato_key_free(&key); free(R_true); free(A); free(B); return 1;
+        }
+
+        /* Adjoint identity: |<q, s R k> - <s R^T q, k>| < 1e-6 (test aliasing too) */
+        float q[64], kv[64], rk[64], rtq[64];
+        for (int c = 0; c < dim; c++) { q[c] = (float)rnorm(); kv[c] = (float)rnorm(); }
+        xj_plato_apply_forward(&key, kv, rk);
+        xj_plato_apply_adjoint(&key, q, rtq);
+        double lhs = 0.0, rhs = 0.0;
+        for (int c = 0; c < dim; c++) {
+            lhs += (double)q[c] * (double)rk[c];
+            rhs += (double)rtq[c] * (double)kv[c];
+        }
+        double aerr = fabs(lhs - rhs);
+        if (aerr > max_adj_err) max_adj_err = aerr;
+        if (aerr >= 1e-6) {
+            fprintf(stderr, "FAIL plato adjoint D=%d err=%.3e\n", dim, aerr);
+            xj_plato_key_free(&key); free(R_true); free(A); free(B); return 1;
+        }
+        /* Verify in-place aliasing matches out-of-place */
+        float kv_alias[64];
+        memcpy(kv_alias, kv, (size_t)dim * sizeof(float));
+        xj_plato_apply_forward(&key, kv_alias, kv_alias);
+        for (int c = 0; c < dim; c++) {
+            if (fabsf(kv_alias[c] - rk[c]) > 1e-6f) {
+                fprintf(stderr, "FAIL plato forward alias D=%d\n", dim);
+                xj_plato_key_free(&key); free(R_true); free(A); free(B); return 1;
+            }
+        }
+        xj_plato_key_free(&key);
+        free(R_true); free(A); free(B);
+    }
+
+    /* 2. Zero-rebuild GIGA-1B thermodynamic query matches explicit rotated donor */
+    {
+        const uint32_t GB = 32, BSZ = 128;
+        const int dim = 16;
+        double R_true[16 * 16];
+        random_orthogonal_f64(R_true, dim);
+        double A[64 * 16], B[64 * 16];
+        for (int i = 0; i < 64; i++) {
+            for (int c = 0; c < dim; c++) A[i * dim + c] = rnorm();
+            for (int r = 0; r < dim; r++) {
+                double acc = 0.0;
+                for (int c = 0; c < dim; c++) acc += R_true[r * dim + c] * A[i * dim + c];
+                B[i * dim + r] = true_scale * acc;
+            }
+        }
+        xj_plato_key_t key;
+        if (xj_plato_fit_procrustes(A, B, 64, dim, 40, &key) != 0) return 1;
+
+        float *cent = (float *)malloc((size_t)GB * (size_t)dim * sizeof(float));
+        float *cent_rot = (float *)malloc((size_t)GB * (size_t)dim * sizeof(float));
+        float *cb = (float *)malloc(256u * (size_t)dim * sizeof(float));
+        float *cb_rot = (float *)malloc(256u * (size_t)dim * sizeof(float));
+        uint32_t *bsz = (uint32_t *)malloc(GB * sizeof(uint32_t));
+        uint8_t *cpk = (uint8_t *)malloc((size_t)GB * BSZ);
+        for (int i = 0; i < (int)(GB * (uint32_t)dim); i++) cent[i] = (float)rnorm();
+        for (int i = 0; i < 256 * dim; i++) cb[i] = (float)(rnorm() * 0.25);
+        for (uint32_t b = 0; b < GB; b++) {
+            xj_plato_apply_forward(&key, cent + (size_t)b * (size_t)dim, cent_rot + (size_t)b * (size_t)dim);
+            bsz[b] = BSZ;
+            for (uint32_t i = 0; i < BSZ; i++) cpk[b * BSZ + i] = (uint8_t)(next_u64() & 255ULL);
+        }
+        for (int c = 0; c < 256; c++) {
+            xj_plato_apply_forward(&key, cb + (size_t)c * (size_t)dim, cb_rot + (size_t)c * (size_t)dim);
+        }
+        xj_giga_t *g_donor = xj_giga_create(cent, GB, bsz, cpk, cb, dim);
+        xj_giga_t *g_rot = xj_giga_create(cent_rot, GB, bsz, cpk, cb_rot, dim);
+        float Q_rec[16];
+        for (int c = 0; c < dim; c++) Q_rec[c] = (float)rnorm();
+
+        xj_giga_result_t res_adj, res_rot;
+        if (xj_plato_giga_query_thermo(g_donor, &key, Q_rec, 0.8, 28.0, 1, &res_adj) != 0) return 1;
+        xj_giga_query_thermo(g_rot, Q_rec, 0.8, 28.0, 1, &res_rot);
+
+        double dlnz = fabs(res_adj.log_z - res_rot.log_z);
+        xj_giga_destroy(g_donor); xj_giga_destroy(g_rot);
+        xj_plato_key_free(&key);
+        free(cent); free(cent_rot); free(cb); free(cb_rot); free(bsz); free(cpk);
+        if (res_adj.best_bucket != res_rot.best_bucket || res_adj.best_code != res_rot.best_code || dlnz >= 1e-5) {
+            fprintf(stderr, "FAIL plato giga bucket=%llu/%llu code=%u/%u dlnz=%.3e\n",
+                    (unsigned long long)res_adj.best_bucket, (unsigned long long)res_rot.best_bucket,
+                    res_adj.best_code, res_rot.best_code, dlnz);
+            return 1;
+        }
+    }
+
+    /* 3. Zero-rebuild quadratic Dinkelbach matches brute force on rotated keys (0 FN) */
+    {
+        const int N = 1024, dim = 16, RM = 4;
+        double R_true[16 * 16];
+        random_orthogonal_f64(R_true, dim);
+        double A[64 * 16], B[64 * 16];
+        for (int i = 0; i < 64; i++) {
+            for (int c = 0; c < dim; c++) A[i * dim + c] = rnorm();
+            for (int r = 0; r < dim; r++) {
+                double acc = 0.0;
+                for (int c = 0; c < dim; c++) acc += R_true[r * dim + c] * A[i * dim + c];
+                B[i * dim + r] = true_scale * acc;
+            }
+        }
+        xj_plato_key_t key;
+        if (xj_plato_fit_procrustes(A, B, 64, dim, 40, &key) != 0) return 1;
+
+        float *K_donor = (float *)malloc((size_t)N * (size_t)dim * sizeof(float));
+        float *K_rot = (float *)malloc((size_t)N * (size_t)dim * sizeof(float));
+        float Q_rec[16], M_rec[4 * 16];
+        for (int i = 0; i < N * dim; i++) K_donor[i] = (float)(rnorm() * 0.25);
+        for (int t = 0; t < N; t++) {
+            xj_plato_apply_forward(&key, K_donor + (size_t)t * (size_t)dim, K_rot + (size_t)t * (size_t)dim);
+        }
+        for (int c = 0; c < dim; c++) Q_rec[c] = (float)rnorm();
+        for (int i = 0; i < RM * dim; i++) M_rec[i] = (float)(rnorm() * 0.5);
+
+        const double c_num = -0.05, c_den = 1e-2;
+        int bf_idx = 0;
+        double bf_ratio = -DBL_MAX;
+        for (int t = 0; t < N; t++) {
+            const float *kr = K_rot + (size_t)t * (size_t)dim;
+            double nm = c_num, dn = c_den;
+            for (int c = 0; c < dim; c++) nm += (double)Q_rec[c] * (double)kr[c];
+            for (int j = 0; j < RM; j++) {
+                double dot = 0.0;
+                for (int c = 0; c < dim; c++) dot += (double)M_rec[j * dim + c] * (double)kr[c];
+                dn += dot * dot;
+            }
+            if (nm / dn > bf_ratio) { bf_ratio = nm / dn; bf_idx = t; }
+        }
+
+        xj_quad_index_t idx_donor;
+        if (xj_quad_index_build(&idx_donor, K_donor, N, dim, 32) != 0) return 1;
+        xj_quad_term_t term_rec = { RM, M_rec };
+        xj_quad_result_t qres;
+        int rc = xj_plato_quad_dinkelbach_bb(
+            &idx_donor, &key, Q_rec, c_num, 1, &term_rec, c_den, XJ_QUAD_LB_COMBINED, 25, &qres);
+        xj_quad_index_free(&idx_donor);
+        xj_plato_key_free(&key);
+        free(K_donor); free(K_rot);
+        if (rc != 0 || qres.best_idx != bf_idx || fabs(qres.best_ratio - bf_ratio) > 1e-5 * (1.0 + fabs(bf_ratio))) {
+            fprintf(stderr, "FAIL plato quad rc=%d idx=%d/%d ratio=%.8g/%.8g\n",
+                    rc, qres.best_idx, bf_idx, qres.best_ratio, bf_ratio);
+            return 1;
+        }
+    }
+
+    /* 4. Guarded J-56: triggers on decoy trap, silent (exact q_out == q) on isotropic control */
+    {
+        const int dim = 32, k_top = 16;
+        float trap_dir[32], true_dir[32], q[32], q_out[32];
+        float top_trap[16 * 32], top_iso[16 * 32];
+        double nt = 0.0, nu = 0.0;
+        for (int d = 0; d < dim; d++) { trap_dir[d] = (float)rnorm(); nt += trap_dir[d] * trap_dir[d]; }
+        for (int d = 0; d < dim; d++) trap_dir[d] /= (float)sqrt(nt);
+        double dot_ut = 0.0;
+        for (int d = 0; d < dim; d++) { true_dir[d] = (float)rnorm(); dot_ut += true_dir[d] * trap_dir[d]; }
+        for (int d = 0; d < dim; d++) {
+            true_dir[d] -= (float)dot_ut * trap_dir[d];
+            nu += true_dir[d] * true_dir[d];
+        }
+        for (int d = 0; d < dim; d++) true_dir[d] /= (float)sqrt(nu);
+
+        /* Query aligned with both decoy trap (strong) and true target (moderate) */
+        for (int d = 0; d < dim; d++) q[d] = 0.85f * trap_dir[d] + 0.52f * true_dir[d];
+        /* Decoy cluster concentrated around trap_dir */
+        for (int i = 0; i < k_top; i++) {
+            for (int d = 0; d < dim; d++) top_trap[i * dim + d] = trap_dir[d] + 0.04f * (float)rnorm();
+        }
+        /* Isotropic control: antipodal balanced pairs -> mean ~ 0 */
+        for (int i = 0; i < k_top; i += 2) {
+            for (int d = 0; d < dim; d++) {
+                float v = (float)rnorm();
+                top_iso[i * dim + d] = v;
+                top_iso[(i + 1) * dim + d] = -v;
+            }
+        }
+        int trig_trap = -1, trig_iso = -1;
+        double conc_trap = 0.0, conc_iso = 0.0;
+        if (xj_plato_j56_project_guarded(q, top_trap, k_top, dim, 0.70, q_out, &trig_trap, &conc_trap) != 0)
+            return 1;
+        double s_trap = 0.0, s_true = 0.0;
+        for (int d = 0; d < dim; d++) {
+            s_trap += (double)q_out[d] * (double)trap_dir[d];
+            s_true += (double)q_out[d] * (double)true_dir[d];
+        }
+        if (trig_trap != 1 || conc_trap < 0.70 || fabs(s_trap) > 0.05 || s_true < 0.45) {
+            fprintf(stderr, "FAIL plato j56 trap trig=%d conc=%.3f s_trap=%.3f s_true=%.3f\n",
+                    trig_trap, conc_trap, s_trap, s_true);
+            return 1;
+        }
+        if (xj_plato_j56_project_guarded(q, top_iso, k_top, dim, 0.70, q_out, &trig_iso, &conc_iso) != 0)
+            return 1;
+        if (trig_iso != 0 || memcmp(q_out, q, sizeof(q)) != 0) {
+            fprintf(stderr, "FAIL plato j56 iso trig=%d conc=%.3f\n", trig_iso, conc_iso);
+            return 1;
+        }
+    }
+
+    printf("[PASS] Part 6: Plato's Key (orth=%.2e, |ds|=%.2e, adj=%.2e), GIGA/Quad 0-rebuild, J-56 guarded\n",
+           max_orth, max_s_err, max_adj_err);
+    return 0;
+}
+
 int main(void) {
     int fails = 0;
     fails += test_exact_arithmetic();
     fails += test_quad_dinkelbach();
     fails += test_su2_su4_and_scale();
     fails += test_phase3_spectral_entropy_valuation();
+    fails += test_part6_plato_key();
     printf("XENO-ALGEBRAIC-JEWELS TESTS: %s (fails=%d)\n", fails == 0 ? "PASS" : "FAIL", fails);
     return fails == 0 ? 0 : 1;
 }

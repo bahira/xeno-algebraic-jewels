@@ -5,7 +5,7 @@
 **Certified exact numerics, non-commutative `SU(4)` gate synthesis, general-rank quadratic Dinkelbach, and sub-millisecond-class scale softmax — in pure C99 with zero external dependencies.**
 
 [![CI](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml/badge.svg)](https://github.com/bahira/xeno-algebraic-jewels/actions/workflows/ci.yml)
-[![Lean 4](https://img.shields.io/badge/Lean%204-27%20theorems%20%C2%B7%200%20sorry-2EC4B6?style=flat-square)](proofs/XenoAlgebraicJewels.lean)
+[![Lean 4](https://img.shields.io/badge/Lean%204-40%20theorems%20%C2%B7%200%20sorry-2EC4B6?style=flat-square)](proofs/XenoAlgebraicJewels.lean)
 [![Preprint PDF](https://img.shields.io/badge/Preprint-PDF%20%2B%20LaTeX-D9A441?style=flat-square)](paper/xeno_algebraic_jewels_paper.pdf)
 [![GitHub Pages](https://img.shields.io/badge/Live%20Showcase-GitHub%20Pages-2EC4B6?style=flat-square&logo=github)](https://bahira.github.io/xeno-algebraic-jewels/)
 [![C99](https://img.shields.io/badge/standard-C99-D9A441?style=flat-square&logo=c&logoColor=white)](include/xeno_jewels.h)
@@ -208,8 +208,8 @@ xeno-algebraic-jewels/
 ## Preprint Paper, Lean 4 Proofs, Reports & Standalone Apps
 
 - **Preprint paper ([`paper/`](paper/README.md)):** [**Compiled A4 PDF (`xeno_algebraic_jewels_paper.pdf`)**](paper/xeno_algebraic_jewels_paper.pdf) · [`xeno_algebraic_jewels_paper.tex`](paper/xeno_algebraic_jewels_paper.tex) · [`verify_theorem1.py`](paper/verify_theorem1.py)
-- **Lean 4 formal proofs ([`proofs/`](proofs/XenoAlgebraicJewels.lean)):** 27 theorems, `0 sorry`, `0 axiom`, zero Mathlib (`lean proofs/XenoAlgebraicJewels.lean`)
-- **Reports ([`reports/`](reports/)):** [`XENO_MODEL_DESIGN_DOCUMENT.md`](reports/XENO_MODEL_DESIGN_DOCUMENT.md) (GDD-style **XENO-M1** blueprint + real `Qwen2.5-0.5B-Instruct` & Text/Audio/Image baseline + Dec 2026 radar) · [`TECHNICAL_DEEP_DIVE_2026-12-28.md`](reports/TECHNICAL_DEEP_DIVE_2026-12-28.md) · [`PRODUCT_AND_MONETIZATION_BLUEPRINT.md`](reports/PRODUCT_AND_MONETIZATION_BLUEPRINT.md)
+- **Lean 4 formal proofs ([`proofs/`](proofs/XenoAlgebraicJewels.lean)):** **40 theorems**, `0 sorry`, `0 axiom`, zero Mathlib (`lean proofs/XenoAlgebraicJewels.lean`)
+- **Reports ([`reports/`](reports/)):** [`XENO_MODEL_DESIGN_DOCUMENT.md`](reports/XENO_MODEL_DESIGN_DOCUMENT.md) (`v0.2.0` — **10/10 + `MH-11` (`11/11 PASS`)** canonical scorecard, real `Qwen2.5-0.5B-Instruct` & Plato's Key baselines + Dec 2026 radar) · [`TECHNICAL_DEEP_DIVE_2026-12-28.md`](reports/TECHNICAL_DEEP_DIVE_2026-12-28.md) · [`PRODUCT_AND_MONETIZATION_BLUEPRINT.md`](reports/PRODUCT_AND_MONETIZATION_BLUEPRINT.md)
 - **Standalone C99 apps ([`apps/README.md`](apps/README.md)):**
   - [`apps/xeno_receipt_cli.c`](apps/xeno_receipt_cli.c) — `BF16` Freivalds compute-receipt CLI (`audit-demo`, `sign-bf16`, `verify-bf16`, exit `0` / `2`), validated live by `superspear/scripts/eval-gb10-receipt.py`.
   - [`apps/xeno_markowitz_mmr.c`](apps/xeno_markowitz_mmr.c) — single zero-rebuild `DISK_SVD` index running Markowitz rank-8 (`8.05 ms` / `501` blks vs `SEP_BALL` `24.65 ms` / `1,599` blks, `3.06×`) AND exact MMR-4 diversity (`-27%` redundancy).
@@ -244,6 +244,23 @@ Inspired by the classical Mahler / Fuglede–Kadison determinant, quotient-satur
 | **Subgroup Saturation Certificate** | [`xeno-quantum/subgroup_saturation_cert.c`](https://github.com/bahira/xeno-quantum/blob/main/subgroup_saturation_cert.c) | Certifies `Local_C1xC1` (`576`, `4.32b`), `Local+SWAP` (`1,152`, `3.32b`), `Pauli+CNOT` (`32`, `8.49b`) incomplete; `Full_Clifford` (`11,520`, **`0.0000b`**) **`CERTIFIED_COMPLETE`** |
 | **0-Mul Valuation-Window RBF Filter** | [`src/xeno_jewels.c`](src/xeno_jewels.c) · [`spear_valuation_filter.h`](https://github.com/bahira/superspear/blob/main/include/usecases/spear_valuation_filter.h) | `N=1M, τ=0.05`: Dyadic 8b exp **`0.57 ms` (`7.37×` vs `expf`, `66.7%` pruned, `0 FN`)**; IEEE-754 bit-order **`0.54 ms` (`7.80×` vs `expf`, `71.2%` exact prune, `0 FN`)** vs `SPEAR` env `7.92 ms` (`0.53×`, `50.0%` pruned) |
 | **Lean 4 Proofs (`27 → 34` theorems)** | [`proofs/XenoAlgebraicJewels.lean`](proofs/XenoAlgebraicJewels.lean) | Adds `ghost_2_sub_U_odd`, `ghost_2_sub_U_coprime_2`, `ghost_fermat_factor`, `odd_diff_two_coprime`, `ghost_fermat_step_coprime`, `valuation_window_reject_sound`, `quotient_saturation_stop` (`0 sorry, 0 axiom`, mirrored to `bahira/xeno`) |
+
+### Plate 11 — Part 6: Plato's Key & Adjoint, Top 10 Must-Haves + `MH-11` (`11/11 PASS`)
+
+Part 6 adds certified Higham-polar Procrustes alignment (`xj_plato_fit_procrustes`), zero-rebuild adjoint querying on `GIGA-1B` and `Quad-Dinkelbach`, and concentration-guarded `J-56` decoy-trap projection (`xj_plato_j56_project_guarded`) — machine-checked by **Section 8 of [`proofs/XenoAlgebraicJewels.lean`](proofs/XenoAlgebraicJewels.lean) (`34 → 40` theorems, `0 sorry, 0 axiom, 0 Mathlib`)**. Together with `XENO-M1` slice checks, `Kulisch92` 12-schedule MT parity, and `superspear` 100k ops parity, all **10/10 core gates + bonus `MH-11` (`11/11 PASS`)** are sealed under canonical SHA-256 receipt `4a81af60dd7d5568fac70dbdbb028cac4a5240019c85bd9c9af44278e8bf0f80`.
+
+<img src="assets/fig11_plato_and_top10_gates.png" alt="Plate 11: Plato's Key held-out cosine and zero-rebuild 0 FN, guarded J-56 trap recovery, KV-clusterability regularization, and Top 10 Must-Haves + MH-11 11/11 PASS scorecard" width="100%" />
+
+| Phase 4 / Part 6 Deliverable | Path | Key Verified Measurement (Strict JSON) |
+| :--- | :--- | :--- |
+| **Plato's Key & Adjoint (`Qwen2.5-0.5B` L12)** | [`python/bench_plato_real.py`](python/bench_plato_real.py) · [`results/plato_real_bench.json`](results/plato_real_bench.json) | `11/11` checks (`orth_err = 6.75e-15..7.84e-15`); Gauge KV cos `-0.152733 → 0.999913` (`Top-8: 0.984177`), LoRA `r=16` cos `0.021861 → 0.999949` (`Top-8: 0.947785`), Hidden `64-d` cos `-0.125803 → 1.0` |
+| **Zero-Rebuild Donor Parity** | [`src/xeno_jewels.c`](src/xeno_jewels.c) · [`results/plato_real_bench.json`](results/plato_real_bench.json) | `0` donor rebuilds: **`GIGA-1B` `16/16` (`0 FN`, `max\|ΔlnZ\| = 2.36e-06`)**; **`Quad-Dinkelbach` rank-4 `8/8` (`0 FN`, `max\|Δratio\| = 2.29e-04`)** |
+| **Guarded `J-56` Trap Recovery** | [`src/xeno_jewels.c`](src/xeno_jewels.c) · [`results/plato_real_bench.json`](results/plato_real_bench.json) | `thr=0.70`, 50 trials each: decoy trap **`100%` triggered / `100%` recovered** (`mean_conc = 0.933775`, residual `0.010389`); clean antipodal **`0.0%`** (`50/50` bitwise); random isotropic **`0.0%`** (`mean_conc = 0.246944`, max `0.301654`) |
+| **Skydive Duo Procrustes Warm-Start** | [`results/plato_real_bench.json`](results/plato_real_bench.json) | Real `896`-d Qwen2.5 targets paired to deterministic synthetic harmonic/patch features *(honest provenance)*: audio `80→896` `0.025502 → 0.850982` (`+0.82548`); vision `768→896` `0.039193 → 0.888537` (`+0.849344`) |
+| **`Kulisch92` 12-Schedule MT Parity** | [`bench/bench_kulisch_mt_parity.c`](bench/bench_kulisch_mt_parity.c) · [`results/kulisch_mt_parity.json`](results/kulisch_mt_parity.json) | All 3 `N=65,536` cases `1` hex, **`0 ULP`, `0.0` err** (`d=896` outliers `16/16` `0 ULP` vs naive `16/16` varied). *Honest limit:* `4T`/`8T` requires merging unrounded 92-limb accumulators before final rounding |
+| **`superspear` Ops Parity (`100k`)** | [`bench/bench_superspear_ops_parity.c`](bench/bench_superspear_ops_parity.c) · [`results/superspear_ops_parity.json`](results/superspear_ops_parity.json) | `SiLU`/`GELU`/`SwiGLU`/autograd `4.69×–27.44×` vs `libm` f32; RBF `0 FN` all 4 cutoffs (`tau=1e-4`: `27.66×` dyadic, `12.96×` bitord). *Honest limits:* no `RMSNorm` in `superspear/include`; `1/x²` surrogate decay documented |
+| **Top 10 Must-Haves + `MH-11` Verifier** | [`python/verify_top10_must_haves.py`](python/verify_top10_must_haves.py) · [`results/top10_must_haves_report.json`](results/top10_must_haves_report.json) | **`core_10 = 10/10`, `all_11 = 11/11 PASS`** (`L0.k_proj[:64]` unbiased `-0.625 → 18.84375 b`, `dot_corr=0.979197`; `XV7A` ratio `0.686314`, bit-exact; SHA-256 `4a81af60...0f80`) |
+| **Lean 4 Proofs (`34 → 40` theorems)** | [`proofs/XenoAlgebraicJewels.lean`](proofs/XenoAlgebraicJewels.lean) | Adds Section 8: `plato_adjoint_inner_eq`, `plato_ortho_ball_invariance`, `plato_scale_ball_invariance`, `plato_disk_svd_zero_rebuild_admissible`, `plato_j56_guard_preserves_clean`, `plato_j56_orth_proj_kills_trap` (`0 sorry, 0 axiom`, local `lean` OK) |
 
 ## Citation & License
 

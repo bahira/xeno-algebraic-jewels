@@ -309,6 +309,63 @@ void xj_giga_entropy_certificate(const xj_giga_t *g, xj_giga_entropy_cert_t *out
 size_t xj_valuation_rbf_prefilter_f32(
     const float *x, size_t n, float tau, int mode, uint8_t *keep_mask);
 
+/* ============================================================================
+ * PART 6 — Certified Plato's Key (Procrustes + Adjoint) & Guarded J-56
+ *
+ * Maps donor space A -> receiver space B via s * R (orthogonal R, scale s),
+ * with exact adjoint s * R^T enabling zero-rebuild retrieval over unchanged
+ * donor GIGA-1B and quadratic Dinkelbach indices (0 false negatives).
+ * ============================================================================ */
+
+typedef struct {
+    int     dim;
+    double  scale;
+    double *R;        /* [dim * dim], row-major orthogonal matrix */
+    double  orth_err; /* ||R R^T - I||_F */
+} xj_plato_key_t;
+
+int  xj_plato_key_init(xj_plato_key_t *k, int dim);
+void xj_plato_key_free(xj_plato_key_t *k);
+
+/* Fit orthogonal R and scalar scale s such that s * R * a_i ~ b_i.
+ * A, B are [n_anchors * dim] row-major matrices.
+ * Requires 1 <= dim <= 256 and n_anchors >= dim.
+ * Default max_higham_iters = 40 when <= 0.
+ * Initializes `out` (caller frees with xj_plato_key_free).
+ * Returns 0 on success, -1 on invalid args, singular matrix, or alloc failure. */
+int xj_plato_fit_procrustes(
+    const double *A, const double *B,
+    int n_anchors, int dim, int max_higham_iters,
+    xj_plato_key_t *out);
+
+/* Forward map v_out = s * R * v_in (aliasing-safe). */
+void xj_plato_apply_forward(const xj_plato_key_t *k, const float *v_in, float *v_out);
+
+/* Adjoint map q_out = s * R^T * q_in (aliasing-safe). */
+void xj_plato_apply_adjoint(const xj_plato_key_t *k, const float *q_in, float *q_out);
+
+/* Zero-rebuild GIGA-1B thermodynamic query from receiver coordinates via adjoint. */
+int xj_plato_giga_query_thermo(
+    const xj_giga_t *g_donor, const xj_plato_key_t *key,
+    const float *Q_receiver, double beta, double delta_cut,
+    int use_histogram, xj_giga_result_t *out);
+
+/* Zero-rebuild quadratic Dinkelbach branch-and-bound from receiver coordinates via adjoint. */
+int xj_plato_quad_dinkelbach_bb(
+    const xj_quad_index_t *idx_donor, const xj_plato_key_t *key,
+    const float *Q_num_receiver, double c_num,
+    int n_terms, const xj_quad_term_t *terms_receiver,
+    double c_den, xj_quad_lb_mode_t mode, int max_iters,
+    xj_quad_result_t *out_res);
+
+/* Guarded J-56 orthogonal projection: computes mean unit vector u_hat of top_keys
+ * ([k_top * dim] row-major) and mean cosine conc. Applies q' = q - <q, u_hat> u_hat
+ * iff conc >= conc_threshold; otherwise copies q verbatim into q_out. */
+int xj_plato_j56_project_guarded(
+    const float *q, const float *top_keys, int k_top, int dim,
+    double conc_threshold, float *q_out,
+    int *triggered_out, double *conc_out);
+
 #ifdef __cplusplus
 }
 #endif

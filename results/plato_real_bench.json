@@ -1,0 +1,139 @@
+{
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "load_seconds": 5.592,
+  "all_pass": true,
+  "checks": {
+    "gauge_orth_err_lt_1e10": true,
+    "gauge_adj_err_lt_1e4": true,
+    "gauge_cos_gt_0999": true,
+    "gauge_top8_gain": true,
+    "lora_cos_gain": true,
+    "giga_zero_fn": true,
+    "quad_zero_fn": true,
+    "skydive_audio_gain": true,
+    "skydive_vision_gain": true,
+    "j56_trap_recovery_100pct": true,
+    "j56_clean_zero_false_triggers": true
+  },
+  "qwen_kv_and_lora": {
+    "n_tokens_total": 224,
+    "n_train": 145,
+    "n_heldout": 79,
+    "dim": 64,
+    "layer_idx": 12,
+    "gauge_kv": {
+      "true_scale": 1.35,
+      "fitted_scale": 1.349965,
+      "orth_err": 6.751201891788313e-15,
+      "max_adjoint_err": 1.7262999932654566e-05,
+      "fit_ms": 10.794,
+      "heldout_cos_unaligned": -0.152733,
+      "heldout_cos_aligned": 0.999913,
+      "top8_recall_unaligned": 0.112342,
+      "top8_recall_aligned": 0.984177
+    },
+    "lora_r16_kv": {
+      "lora_rank": 16,
+      "true_gauge_scale": 1.2,
+      "fitted_scale": 1.198662,
+      "orth_err": 7.838489545044725e-15,
+      "fit_ms": 9.861,
+      "heldout_cos_unaligned": 0.021861,
+      "heldout_cos_aligned": 0.999949,
+      "top8_recall_unaligned": 0.083861,
+      "top8_recall_aligned": 0.947785,
+      "lora_delta_rel_fro": 0.0335
+    },
+    "hidden_slice_64": {
+      "true_scale": 1.15,
+      "fitted_scale": 1.15,
+      "orth_err": 7.50075191153129e-15,
+      "fit_ms": 51.086,
+      "heldout_cos_unaligned": -0.125803,
+      "heldout_cos_aligned": 1.0
+    }
+  },
+  "zero_rebuild_parity": {
+    "giga_1b": {
+      "n_queries": 16,
+      "exact_matches": 16,
+      "false_negatives": 0,
+      "max_abs_dlnz": 2.3575096292915987e-06,
+      "n_buckets": 16,
+      "n_keys": 224,
+      "donor_rebuilds": 0
+    },
+    "quad_dinkelbach": {
+      "n_queries": 8,
+      "rank_m": 4,
+      "exact_matches": 8,
+      "false_negatives": 0,
+      "max_abs_dratio": 0.0002294843069421404,
+      "n_keys": 224,
+      "donor_rebuilds": 0
+    }
+  },
+  "skydive_duo_warmstart": {
+    "target_manifold": "Qwen/Qwen2.5-0.5B-Instruct real 896-dim hidden states",
+    "source_provenance": "deterministic structured synthetic harmonic/patch features paired to real LLM embeddings",
+    "audio_80_to_896": {
+      "shape": [
+        896,
+        80
+      ],
+      "method": "semi_orthogonal_procrustes_svd",
+      "n_train": 140,
+      "n_heldout": 84,
+      "fit_ms": 87.571,
+      "fitted_scale": 4.679985,
+      "heldout_cos_random_init": 0.025502,
+      "heldout_cos_procrustes": 0.850982,
+      "heldout_cos_gain": 0.82548,
+      "orth_err": 2.2463498333469536e-14,
+      "c99_subspace_80x80_orth_err": 9.907339190379363e-15,
+      "c99_subspace_80x80_scale": 4.679985,
+      "c99_subspace_80x80_fit_ms": 30.522
+    },
+    "vision_768_to_896": {
+      "shape": [
+        896,
+        768
+      ],
+      "method": "semi_orthogonal_procrustes_svd",
+      "n_train": 140,
+      "n_heldout": 84,
+      "fit_ms": 2214.669,
+      "fitted_scale": 1.496494,
+      "heldout_cos_random_init": 0.039193,
+      "heldout_cos_procrustes": 0.888537,
+      "heldout_cos_gain": 0.849344,
+      "orth_err": 5.0967827434868387e-14
+    }
+  },
+  "j56_guarded": {
+    "dim": 64,
+    "k_top": 16,
+    "conc_threshold": 0.7,
+    "n_trials": 50,
+    "decoy_trap": {
+      "triggered": 50,
+      "trigger_rate": 1.0,
+      "recovered": 50,
+      "recovery_rate": 1.0,
+      "mean_conc": 0.933775,
+      "mean_residual_trap_ratio": 0.010389
+    },
+    "clean_antipodal_control": {
+      "false_triggers": 0,
+      "false_trigger_rate": 0.0,
+      "exact_bitwise_preserved": 50,
+      "mean_conc": 0.0
+    },
+    "clean_random_isotropic_control": {
+      "false_triggers": 0,
+      "false_trigger_rate": 0.0,
+      "mean_conc": 0.246944,
+      "max_conc": 0.301654
+    }
+  }
+}
