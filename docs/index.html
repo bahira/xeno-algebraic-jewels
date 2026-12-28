@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>xeno-algebraic-jewels — Certified Exact Numerics, SU(4) MITM &amp; Scale Softmax</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0B0F14;
+    --bg-deep: #070A0E;
+    --panel: #121821;
+    --panel-hi: #17202C;
+    --grid: rgba(43, 58, 77, 0.34);
+    --border: #2B3A4D;
+    --border-soft: rgba(43, 58, 77, 0.72);
+    --ivory: #F3EFE6;
+    --muted: #8FA1B3;
+    --verm: #E85D3F;
+    --teal: #2EC4B6;
+    --brass: #D9A441;
+    --steel: #5B7C99;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-position: -1px -1px;
+    color: var(--ivory);
+    font-family: var(--sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle vignette so the blueprint grid frames content gracefully */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 0%, transparent 0%, rgba(7, 10, 14, 0.58) 78%, rgba(7, 10, 14, 0.85) 100%);
+    z-index: 0;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+
+  /* Sticky Swiss Lab Header */
+  header.nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(11, 15, 20, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    gap: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--ivory);
+  }
+  .brand-mark {
+    width: 24px; height: 24px;
+    border: 1.5px solid var(--brass);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brass);
+    background: var(--panel-hi);
+  }
+  .brand-name {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.18s;
+  }
+  .nav-links a:hover { color: var(--ivory); }
+  .badge-c99 {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--teal);
+    border: 1px solid rgba(46, 196, 182, 0.45);
+    background: rgba(46, 196, 182, 0.08);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Hero */
+  section.hero {
+    padding: 72px 0 48px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--brass);
+    background: var(--panel-hi);
+    border: 1px solid rgba(217, 164, 65, 0.48);
+    padding: 6px 14px;
+    border-radius: 4px;
+    margin-bottom: 24px;
+  }
+  .eyebrow .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 8px var(--teal);
+  }
+  h1.hero-title {
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 5.2vw, 4.35rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    color: var(--ivory);
+    max-width: 960px;
+    margin-bottom: 18px;
+  }
+  h1.hero-title em {
+    font-style: italic;
+    color: var(--teal);
+  }
+  .hero-sub {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 720px;
+    margin-bottom: 28px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 42px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    transition: transform 0.14s, border-color 0.18s, background 0.18s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary {
+    background: var(--teal);
+    color: #071214;
+    border-color: var(--teal);
+  }
+  .btn-secondary {
+    background: var(--panel);
+    color: var(--ivory);
+  }
+  .btn-secondary:hover { border-color: var(--brass); }
+  .cmd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ivory);
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border-radius: 5px;
+  }
+  .cmd-pill button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--brass);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .cmd-pill button:hover { border-color: var(--brass); }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .kpi-card {
+    background: linear-gradient(180deg, var(--panel-hi) 0%, var(--panel) 100%);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--teal);
+    border-radius: 6px;
+    padding: 18px 20px 20px;
+  }
+  .kpi-card.brass { border-top-color: var(--brass); }
+  .kpi-card.verm { border-top-color: var(--verm); }
+  .kpi-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .kpi-num {
+    font-family: var(--serif);
+    font-size: 2.35rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--teal);
+    margin-bottom: 10px;
+  }
+  .kpi-card.brass .kpi-num { color: var(--brass); }
+  .kpi-card.verm .kpi-num { color: var(--verm); }
+  .kpi-detail {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ivory);
+    line-height: 1.48;
+  }
+  .kpi-detail span { color: var(--muted); }
+
+  /* Sections */
+  section.band {
+    padding: 58px 0;
+    border-top: 1px solid var(--border-soft);
+  }
+  .sec-eyebrow {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 8px;
+  }
+  h2.sec-title {
+    font-family: var(--serif);
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .sec-desc {
+    color: var(--muted);
+    max-width: 760px;
+    margin-bottom: 28px;
+    font-size: 0.98rem;
+  }
+
+  /* Panels */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.18fr 0.82fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .grid-2-eq {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-hdr {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ivory);
+    letter-spacing: 0.03em;
+  }
+  .panel-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--brass);
+  }
+
+  /* Slider & Interactive readouts */
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 14px 0 10px;
+  }
+  .control-row label {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    min-width: 96px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--teal);
+    cursor: pointer;
+  }
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .ro-box {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
+    border-radius: 5px;
+    padding: 10px 12px;
+  }
+  .ro-k {
+    font-family: var(--mono);
+    font-size: 9.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .ro-v {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--teal);
+  }
+  .ro-v.brass { color: var(--brass); }
+
+  canvas.plot {
+    width: 100%;
+    height: 290px;
+    display: block;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
+    border-radius: 5px;
+  }
+
+  /* Pareto interactive list */
+  .pareto-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .pareto-btn {
+    text-align: left;
+    background: var(--bg-deep);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    color: var(--ivory);
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    transition: border-color 0.16s, background 0.16s;
+  }
+  .pareto-btn:hover, .pareto-btn.active {
+    border-color: var(--teal);
+    background: rgba(46, 196, 182, 0.08);
+  }
+  .pareto-btn .big {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    color: var(--teal);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Freivalds Live Matrix */
+  .matrix-wrap {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin: 12px 0;
+  }
+  .mcell {
+    aspect-ratio: 1.35 / 1;
+    display: grid;
+    place-items: center;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+  }
+  .mcell:hover { border-color: var(--brass); color: var(--ivory); }
+  .mcell.forged {
+    background: rgba(232, 93, 63, 0.22);
+    border-color: var(--verm);
+    color: var(--verm);
+    font-weight: 600;
+  }
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 14px;
+  }
+  .sbtn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel-hi);
+    color: var(--ivory);
+    cursor: pointer;
+  }
+  .sbtn:hover { border-color: var(--brass); }
+  .sbtn.danger { border-color: rgba(232, 93, 63, 0.6); color: var(--verm); }
+  .sbtn.ok { border-color: rgba(46, 196, 182, 0.6); color: var(--teal); }
+  .meter-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .meter {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .meter-lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .meter-val {
+    font-family: var(--serif);
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .meter-val.bad { color: var(--verm); }
+  .meter-val.good { color: var(--teal); }
+  .bar-track {
+    height: 7px;
+    background: #1B2430;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+  .bar-fill.bad { background: var(--verm); }
+  .bar-fill.good { background: var(--teal); }
+
+  pre.json-box {
+    flex: 1;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 11.2px;
+    color: #CBD6E2;
+    overflow-x: auto;
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* Monograph Plates Gallery */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .plate {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: zoom-in;
+    transition: border-color 0.18s, transform 0.16s;
+  }
+  .plate:hover {
+    border-color: var(--brass);
+    transform: translateY(-2px);
+  }
+  .plate.wide { grid-column: 1 / -1; }
+  .plate img {
+    width: 100%;
+    display: block;
+    background: var(--bg);
+  }
+  .plate-cap {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-soft);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .plate-cap strong {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--brass);
+  }
+  .plate-cap span {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Filterable Envelope Table */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .ftab {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .ftab.active {
+    background: var(--panel-hi);
+    color: var(--ivory);
+    border-color: var(--brass);
+  }
+  .table-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  table.env {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.env th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brass);
+    background: var(--panel-hi);
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.env td {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(43, 58, 77, 0.45);
+    vertical-align: middle;
+  }
+  table.env tr:last-child td { border-bottom: none; }
+  table.env td.mono { font-family: var(--mono); font-size: 11.5px; }
+  .pill-st {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .pill-st.win { color: var(--teal); background: rgba(46, 196, 182, 0.08); }
+  .pill-st.cond { color: var(--brass); background: rgba(217, 164, 65, 0.08); }
+  .pill-st.neg { color: var(--verm); background: rgba(232, 93, 63, 0.09); }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.92);
+    z-index: 200;
+    display: none;
+    place-items: center;
+    padding: 28px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: grid; }
+  .lightbox img {
+    max-width: 96vw;
+    max-height: 92vh;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 36px 0 48px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+  }
+  .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: center;
+  }
+
+  @media (max-width: 980px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-2-eq, .gallery { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 560px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .readout-grid, .meter-pair, .pareto-cards { grid-template-columns: 1fr; }
+    .wrap { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <div class="brand-mark">XJ</div>
+      <span class="brand-name">xeno-algebraic-jewels</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#lab-su4">SU(4) O(ε⁶)</a>
+      <a href="#lab-freivalds">Freivalds Fₚ</a>
+      <a href="#plates">Plates</a>
+      <a href="#envelope">Envelope</a>
+    </nav>
+    <span class="badge-c99">PURE C99 · ZERO DEPS · MIT</span>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="eyebrow"><span class="dot"></span>Verified against results/benchmarks.json · <span id="meta-date">2026-12-28</span></div>
+    <h1 class="hero-title">Certified <em>exact</em> numerics,<br/>non-commutative SU(4) synthesis<br/>&amp; scale softmax in pure C99.</h1>
+    <p class="hero-sub">
+      Four self-contained algebraic primitives — carry-resolved Kulisch/Welford &amp; Mersenne-prime Freivalds receipts,
+      general-rank Jacobi-SVD quadratic Dinkelbach, center-modulo-ℤ₄ <code>SU(4)</code> MITM, and 256-bin histogram softmax —
+      shipped with ASAN/UBSAN tests and honest negative boundaries.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#lab-freivalds">Try Live Forgery Simulator →</a>
+      <a class="btn btn-secondary" href="#plates">Inspect Plates 01–05</a>
+      <div class="cmd-pill">
+        <span id="quickstart-cmd">bash scripts/reproduce_all.sh &amp;&amp; python3 scripts/generate_figures.py</span>
+        <button type="button" id="copy-cmd">COPY</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </section>
+
+  <!-- INTERACTIVE LAB 01: SU(4) O(eps^6) + PARETO -->
+  <section class="band" id="lab-su4">
+    <div class="sec-eyebrow">Interactive Lab 01 · Non-Commutative Lie Group Geometry</div>
+    <h2 class="sec-title">SU(4) ℤ₄ Phase-Loss Law &amp; Exact T-Count Pareto</h2>
+    <p class="sec-desc">
+      Because <code>su(d)</code> is traceless (<code>Tr(H) = 0</code>), linear and quadratic phase drift vanish identically near any target gate.
+      The gap between exact <code>|Tr(U†V)|</code> and fast center-projected <code>max<sub>z∈ℤ₄</sub> Re(z* Tr(U†V))</code> scales as <strong>O(ε⁶)</strong> —
+      drag <code>ε</code> below to inspect real measurements from <code>results/benchmarks.json</code>.
+    </p>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">LOG-LOG TRACE GAP: |Tr| − max Re(z* Tr) vs ε</span>
+          <span class="panel-tag">Slope = 6.00 (2⁶ = 64× per halving)</span>
+        </div>
+        <canvas class="plot" id="eps6-canvas" width="680" height="290"></canvas>
+        <div class="control-row">
+          <label for="eps-slider">Perturb ε</label>
+          <input type="range" id="eps-slider" min="0" max="8" step="1" value="3" />
+          <span id="eps-val" style="font-family:var(--mono);font-size:12px;color:var(--brass);min-width:60px;text-align:right;">0.100</span>
+        </div>
+        <div class="readout-grid">
+          <div class="ro-box">
+            <div class="ro-k">Trace Gap</div>
+            <div class="ro-v" id="ro-gap">—</div>
+          </div>
+          <div class="ro-box">
+            <div class="ro-k">Exact Fidelity</div>
+            <div class="ro-v brass" id="ro-fex">—</div>
+          </div>
+          <div class="ro-box">
+            <div class="ro-k">ℤ₄ Fidelity</div>
+            <div class="ro-v" id="ro-fz4">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">DINKELBACH T-COUNT PARETO (512×512)</span>
+          <span class="panel-tag">Zero index rebuild</span>
+        </div>
+        <canvas class="plot" id="pareto-canvas" width="440" height="210" style="height:210px;"></canvas>
+        <div class="pareto-cards" id="pareto-cards"></div>
+        <div id="pareto-note" style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--muted);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE LAB 02: LIVE FREIVALDS BIGINT SIMULATOR -->
+  <section class="band" id="lab-freivalds">
+    <div class="sec-eyebrow">Interactive Lab 02 · Live BigInt Cryptography Over 𝔽<sub>2⁶¹−1</sub></div>
+    <h2 class="sec-title">Freivalds Forgery Simulator: <code>{0,1}</code> Bug vs <code>Uniform(𝔽ₚ)</code></h2>
+    <p class="sec-desc">
+      Click any cell in the 8×8 result matrix <code>C = A·B mod (2⁶¹−1)</code> (or inject a random 1-bit flip) and run real
+      <code>BigInt</code> Freivalds challenges directly in your browser. Binary vectors <code>r ∈ {0,1}⁸</code> miss ~50% of single-entry lies;
+      uniform field elements catch them with failure probability <code>≤ 2⁻⁶¹</code> per trial.
+    </p>
+
+    <div class="grid-2-eq">
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">CLAIMED MATRIX C (8×8 mod 2⁶¹−1)</span>
+          <span class="panel-tag" id="forged-status">CLEAN (matches A·B)</span>
+        </div>
+        <div class="matrix-wrap" id="matrix-grid"></div>
+        <div class="sim-controls">
+          <button type="button" class="sbtn danger" id="btn-forge">Inject 1-Bit Forgery</button>
+          <button type="button" class="sbtn" id="btn-reset">Restore Honest C</button>
+          <button type="button" class="sbtn ok" id="btn-trial1">Run 1 Trial</button>
+          <button type="button" class="sbtn ok" id="btn-trial100">Run 100 Trials</button>
+        </div>
+        <div class="meter-pair">
+          <div class="meter">
+            <div class="meter-lbl">Buggy r ∈ {0,1}⁸ Caught</div>
+            <div class="meter-val bad" id="stat-bin">0 / 0</div>
+            <div class="bar-track"><div class="bar-fill bad" id="bar-bin"></div></div>
+          </div>
+          <div class="meter">
+            <div class="meter-lbl">Fixed r ~ Unif(𝔽ₚ⁸) Caught</div>
+            <div class="meter-val good" id="stat-fp">0 / 0</div>
+            <div class="bar-track"><div class="bar-fill good" id="bar-fp"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <span class="panel-title">LIVE C99 RECEIPT (results/sample_receipt.json)</span>
+          <span class="panel-tag">BF16 → exact 2¹³⁴ int</span>
+        </div>
+        <pre class="json-box" id="receipt-box"></pre>
+        <div style="margin-top:12px;font-family:var(--mono);font-size:10.8px;color:var(--muted);line-height:1.5;">
+          <strong style="color:var(--brass);">Security note:</strong> Integrity only (not confidentiality / IND-CPA).
+          Production verifiers must sample challenge seeds with a CSPRNG <em>after</em> receiving the prover's commitment.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLATES GALLERY -->
+  <section class="band" id="plates">
+    <div class="sec-eyebrow">Empirical Figures · Generated Directly From benchmarks.json</div>
+    <h2 class="sec-title">Monograph Plates 01–05</h2>
+    <p class="sec-desc">Click any plate to inspect full-resolution 200 DPI details. Every chart, ratio, and error bound is generated programmatically by <code>scripts/generate_figures.py</code>.</p>
+    <div class="gallery">
+      <figure class="plate wide" data-src="../assets/fig1_su4_eps6_and_mitm.png">
+        <img src="../assets/fig1_su4_eps6_and_mitm.png" alt="Plate 01: SU(4) O(eps^6), MITM scaling and T-count Pareto" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 01</strong><span>SU(4) ℤ₄ O(ε⁶) law, coset MITM scaling &amp; exact Dinkelbach Pareto frontier</span></figcaption>
+      </figure>
+      <figure class="plate" data-src="../assets/fig2_freivalds_kulisch.png">
+        <img src="../assets/fig2_freivalds_kulisch.png" alt="Plate 02: Freivalds M61 and Kulisch exact arithmetic" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 02</strong><span>Freivalds 1,000-forgery audit, O(N²) speedup &amp; Kulisch/Welford</span></figcaption>
+      </figure>
+      <figure class="plate" data-src="../assets/fig3_markowitz_acoustic.png">
+        <img src="../assets/fig3_markowitz_acoustic.png" alt="Plate 03: Markowitz Rank-8 and 2-organ acoustic nulling" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 03</strong><span>Rank-8 Markowitz SVD win &amp; honest 2-organ acoustic N=65K boundary</span></figcaption>
+      </figure>
+      <figure class="plate" data-src="../assets/fig4_giga_bitbucket.png">
+        <img src="../assets/fig4_giga_bitbucket.png" alt="Plate 04: GIGA-1B histogram softmax and BITBUCKET bounds" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 04</strong><span>GIGA-1B 256-bin histogram softmax &amp; BITBUCKET 5-bound hierarchy</span></figcaption>
+      </figure>
+      <figure class="plate" data-src="../assets/fig5_honest_boundaries.png">
+        <img src="../assets/fig5_honest_boundaries.png" alt="Plate 05: Honest operational envelope matrix" loading="lazy" />
+        <figcaption class="plate-cap"><strong>PLATE 05</strong><span>Complete operational envelope: wins, conditional regimes &amp; negative limits</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- HONEST ENVELOPE TABLE -->
+  <section class="band" id="envelope">
+    <div class="sec-eyebrow">Zero-Slop Verification Matrix</div>
+    <h2 class="sec-title">Honest Operational Envelope</h2>
+    <p class="sec-desc">Every claim ships with the exact regime where it wins — and the exact case where linear scan or wider bounds win instead.</p>
+    <div class="filter-bar">
+      <button type="button" class="ftab active" data-filter="all">All (10)</button>
+      <button type="button" class="ftab" data-filter="win">Certified Wins</button>
+      <button type="button" class="ftab" data-filter="cond">Conditional</button>
+      <button type="button" class="ftab" data-filter="neg">Negative Limits</button>
+    </div>
+    <div class="table-wrap">
+      <table class="env">
+        <thead>
+          <tr>
+            <th>Primitive / Regime</th>
+            <th>Status</th>
+            <th>Measured Receipt</th>
+            <th>Operational Boundary</th>
+          </tr>
+        </thead>
+        <tbody id="env-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>xeno-algebraic-jewels · Pure C99 · MIT License · Copyright © 2026 Romain Abdel-Aal</span>
+    <span><a href="https://github.com" style="color:var(--brass);text-decoration:none;">include/xeno_jewels.h</a> · results/benchmarks.json · ASAN/UBSAN clean</span>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox"><img id="lightbox-img" alt="Zoomed plate" /></div>
+
+<script src="bench_data.js"></script>
+<script>
+(function () {
+  const B = window.XENO_BENCH;
+  const R = window.XENO_RECEIPT;
+  if (!B || !R) {
+    document.getElementById("kpi-grid").innerHTML = "<div class='panel'>Missing docs/bench_data.js — run python3 scripts/generate_figures.py</div>";
+    return;
+  }
+
+  document.getElementById("meta-date").textContent = B.meta.date;
+  document.getElementById("receipt-box").textContent = JSON.stringify(R, null, 2);
+
+  // Copy quickstart
+  document.getElementById("copy-cmd").addEventListener("click", function () {
+    const txt = "bash scripts/reproduce_all.sh && python3 scripts/generate_figures.py";
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    this.textContent = "COPIED";
+    setTimeout(() => { this.textContent = "COPY"; }, 1200);
+  });
+
+  // Hero KPIs
+  const m1024 = B.su4.mitm_scaling[1];
+  const f512 = B.exact_receipt.freivalds_scaling[2];
+  const forg = B.exact_receipt.forgery_1000;
+  const mk = B.quad_dinkelbach.markowitz_rank8;
+  const g64 = B.scale_retrieval.giga_1b[1];
+  const kpis = [
+    { cls: "", label: "SU(4) MITM · 1024×1024", num: m1024.speedup.toFixed(1) + "×",
+      detail: `${m1024.mitm_ms.toFixed(2)} ms vs ${m1024.bf_ms.toFixed(1)} ms BF<br/><span>${m1024.blk_open}/${m1024.blk_total} blk-pairs · exact=true</span>` },
+    { cls: "brass", label: "Freivalds 𝔽ₚ · N=512", num: Math.round(f512.speedup) + "×",
+      detail: `${f512.freivalds_ms.toFixed(2)} ms vs ${Math.round(f512.recompute_ms)} ms O(N³)<br/><span>${forg.uniform_fp_caught}/1000 vs ${forg.binary_buggy_caught} {0,1}</span>` },
+    { cls: "verm", label: "Markowitz Rank-8 SVD", num: (mk.bf_ms / mk.svd_ms).toFixed(2) + "×",
+      detail: `${mk.svd_ms.toFixed(2)} ms vs ${mk.bf_ms.toFixed(2)} ms BF<br/><span>Sharpe ${mk.exact_mk_ratio.toFixed(2)} (+${Math.round((mk.gain_vs_naive_x - 1) * 100)}% vs naive)</span>` },
+    { cls: "", label: "GIGA-1B · 67.1M Vecs", num: g64.speedup.toFixed(1) + "×",
+      detail: `${g64.hist_ms.toFixed(1)} ms vs ${g64.naive_ms.toFixed(0)} ms naive<br/><span>${g64.exp_reduction_x.toFixed(1)}× fewer exp() · 1 B/vec</span>` }
+  ];
+  document.getElementById("kpi-grid").innerHTML = kpis.map(k =>
+    `<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-num">${k.num}</div><div class="kpi-detail">${k.detail}</div></div>`
+  ).join("");
+
+  // --- Interactive Lab 01: O(eps^6) Canvas ---
+  const curve = B.su4.eps6_curve;
+  const epsPos = curve.filter(p => p.gap > 0);
+  const slider = document.getElementById("eps-slider");
+  const cv = document.getElementById("eps6-canvas");
+  const ctx = cv.getContext("2d");
+
+  function drawEps6(selIdx) {
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#070A0E"; ctx.fillRect(0, 0, W, H);
+
+    const pad = { l: 62, r: 24, t: 20, b: 36 };
+    const xMin = Math.log10(0.018), xMax = Math.log10(0.62);
+    const yMin = -15.5, yMax = -5.8;
+    const X = e => pad.l + (Math.log10(e) - xMin) / (xMax - xMin) * (W - pad.l - pad.r);
+    const Y = g => pad.t + (yMax - Math.log10(Math.max(g, 1e-16))) / (yMax - yMin) * (H - pad.t - pad.b);
+
+    // Grid
+    ctx.strokeStyle = "rgba(43,58,77,0.5)"; ctx.lineWidth = 1;
+    ctx.font = "10.5px 'IBM Plex Mono', monospace"; ctx.fillStyle = "#8FA1B3";
+    [-6, -8, -10, -12, -14].forEach(yv => {
+      const py = pad.t + (yMax - yv) / (yMax - yMin) * (H - pad.t - pad.b);
+      ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
+      ctx.fillText("1e" + yv, 10, py + 4);
+    });
+    [0.025, 0.05, 0.1, 0.2, 0.5].forEach(ev => {
+      const px = X(ev);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, H - pad.b); ctx.stroke();
+      ctx.fillText(ev.toString(), px - 12, H - 14);
+    });
+
+    // Slope 6 reference
+    const anchor = epsPos[2];
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = "#D9A441"; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    epsPos.forEach((p, i) => {
+      const gy = anchor.gap * Math.pow(p.eps / anchor.eps, 6);
+      const px = X(p.eps), py = Y(gy);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // Measured curve
+    ctx.strokeStyle = "#2EC4B6"; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    epsPos.forEach((p, i) => {
+      const px = X(p.eps), py = Y(p.gap);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+
+    epsPos.forEach(p => {
+      ctx.beginPath(); ctx.arc(X(p.eps), Y(p.gap), 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = "#2EC4B6"; ctx.fill();
+    });
+
+    // Selected point
+    const sp = curve[selIdx];
+    document.getElementById("eps-val").textContent = sp.eps.toFixed(3);
+    document.getElementById("ro-gap").textContent = sp.gap === 0 ? "0.00 (FP64 floor)" : sp.gap.toExponential(3);
+    document.getElementById("ro-fex").textContent = sp.fid_exact.toFixed(9);
+    document.getElementById("ro-fz4").textContent = sp.fid_z4.toFixed(9);
+    if (sp.gap > 0) {
+      const sx = X(sp.eps), sy = Y(sp.gap);
+      ctx.beginPath(); ctx.arc(sx, sy, 9.5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#F3EFE6"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#E85D3F"; ctx.fill();
+    } else {
+      ctx.fillStyle = "#D9A441"; ctx.font = "11px 'IBM Plex Mono', monospace";
+      ctx.fillText("Below IEEE FP64 precision (~1e-16) at ε = " + sp.eps.toFixed(3), pad.l + 14, H - pad.b - 14);
+    }
+    ctx.fillStyle = "#8FA1B3"; ctx.font = "10.5px 'IBM Plex Mono', monospace";
+    ctx.fillText("— Measured   -- Theory O(ε⁶)", pad.l + 14, pad.t + 16);
+  }
+  slider.addEventListener("input", () => drawEps6(Number(slider.value)));
+  drawEps6(Number(slider.value));
+
+  // --- Pareto Inspector ---
+  const par = B.su4.pareto_512;
+  const pcv = document.getElementById("pareto-canvas");
+  const pctx = pcv.getContext("2d");
+  const uniqMap = new Map();
+  par.forEach(p => {
+    const key = p.t_cost + "_" + p.fid.toFixed(5);
+    if (!uniqMap.has(key)) uniqMap.set(key, { t_cost: p.t_cost, fid: p.fid, items: [] });
+    uniqMap.get(key).items.push(p);
+  });
+  const uniqP = Array.from(uniqMap.values()).sort((a, b) => a.t_cost - b.t_cost);
+  let activePar = 1;
+
+  function drawPareto() {
+    const W = pcv.width, H = pcv.height;
+    pctx.fillStyle = "#070A0E"; pctx.fillRect(0, 0, W, H);
+    const pad = { l: 48, r: 22, t: 18, b: 30 };
+    const X = t => pad.l + (t - 1.2) / 4.6 * (W - pad.l - pad.r);
+    const Y = f => pad.t + (1.08 - f) / 0.62 * (H - pad.t - pad.b);
+    pctx.strokeStyle = "rgba(43,58,77,0.5)"; pctx.lineWidth = 1;
+    pctx.font = "10px 'IBM Plex Mono', monospace"; pctx.fillStyle = "#8FA1B3";
+    [0.5, 0.75, 1.0].forEach(f => {
+      pctx.beginPath(); pctx.moveTo(pad.l, Y(f)); pctx.lineTo(W - pad.r, Y(f)); pctx.stroke();
+      pctx.fillText(f.toFixed(2), 10, Y(f) + 3);
+    });
+    [2, 3, 4, 5].forEach(t => {
+      pctx.beginPath(); pctx.moveTo(X(t), pad.t); pctx.lineTo(X(t), H - pad.b); pctx.stroke();
+      pctx.fillText("T=" + t, X(t) - 10, H - 10);
+    });
+    // Step hull
+    pctx.setLineDash([5, 4]); pctx.strokeStyle = "#D9A441"; pctx.lineWidth = 1.6;
+    pctx.beginPath();
+    uniqP.forEach((u, i) => {
+      const px = X(u.t_cost), py = Y(u.fid);
+      if (i === 0) pctx.moveTo(px, py);
+      else { pctx.lineTo(px, Y(uniqP[i - 1].fid)); pctx.lineTo(px, py); }
+    });
+    pctx.stroke(); pctx.setLineDash([]);
+    uniqP.forEach((u, i) => {
+      const px = X(u.t_cost), py = Y(u.fid);
+      pctx.beginPath(); pctx.arc(px, py, i === activePar ? 8.5 : 5.5, 0, Math.PI * 2);
+      pctx.fillStyle = i === activePar ? "#2EC4B6" : "#5B7C99"; pctx.fill();
+      pctx.strokeStyle = "#F3EFE6"; pctx.lineWidth = 1.4; pctx.stroke();
+    });
+    const cur = uniqP[activePar];
+    const cList = cur.items.map(it => "c_T=" + it.c_T).join(", ");
+    const blks = cur.items.map(it => it.blk_open);
+    const minMs = Math.min(...cur.items.map(it => it.ms));
+    document.getElementById("pareto-note").innerHTML =
+      `Selected <strong style="color:var(--teal);">T=${cur.t_cost}</strong> (fid ${cur.fid.toFixed(6)}) · ` +
+      `Winning penalties: ${cList} · ${Math.min(...blks)}–${Math.max(...blks)}/1024 blk-pairs · ≥${minMs.toFixed(2)} ms.`;
+  }
+  const pcWrap = document.getElementById("pareto-cards");
+  pcWrap.innerHTML = uniqP.map((u, i) =>
+    `<button type="button" class="pareto-btn ${i === activePar ? "active" : ""}" data-idx="${i}">
+      <span class="big">T = ${u.t_cost} · ${u.fid.toFixed(4)}</span>
+      <span>${u.items.length} c_T regimes · ${u.items[0].iters} Dinkelbach iters</span>
+    </button>`
+  ).join("");
+  pcWrap.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activePar = Number(btn.dataset.idx);
+      pcWrap.querySelectorAll("button").forEach((b, bi) => b.classList.toggle("active", bi === activePar));
+      drawPareto();
+    });
+  });
+  drawPareto();
+
+  // --- Interactive Lab 02: Live BigInt Freivalds over M61 ---
+  const P = (1n << 61n) - 1n;
+  const N = 8;
+  function xrand(seedObj) {
+    let z = (seedObj.s += 0x9E3779B97F4A7C15n) & 0xFFFFFFFFFFFFFFFFn;
+    z = ((z ^ (z >> 30n)) * 0xBF58476D1CE4E5B9n) & 0xFFFFFFFFFFFFFFFFn;
+    z = ((z ^ (z >> 27n)) * 0x94D049BB133111EBn) & 0xFFFFFFFFFFFFFFFFn;
+    return z ^ (z >> 31n);
+  }
+  const sObj = { s: 0x58454E4F2026n };
+  const A = [], Bm = [], Ch = [], Ccur = [];
+  for (let i = 0; i < N * N; i++) { A.push(xrand(sObj) % P); Bm.push(xrand(sObj) % P); }
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      let acc = 0n;
+      for (let k = 0; k < N; k++) acc = (acc + (A[i * N + k] * Bm[k * N + j]) % P) % P;
+      Ch.push(acc); Ccur.push(acc);
+    }
+  }
+  let forgedSet = new Set();
+  let trials = 0, caughtBin = 0, caughtFp = 0;
+
+  function renderMatrix() {
+    const g = document.getElementById("matrix-grid");
+    g.innerHTML = "";
+    for (let i = 0; i < N * N; i++) {
+      const d = document.createElement("div");
+      d.className = "mcell" + (forgedSet.has(i) ? " forged" : "");
+      d.textContent = (Ccur[i] & 0xFFn).toString(16).padStart(2, "0");
+      d.title = `C[${Math.floor(i / N)},${i % N}] mod 2^61-1 — click to flip LSB`;
+      d.addEventListener("click", () => {
+        Ccur[i] = (Ccur[i] ^ 1n) % P;
+        if (Ccur[i] === Ch[i]) forgedSet.delete(i); else forgedSet.add(i);
+        updateForgedBadge(); renderMatrix();
+      });
+      g.appendChild(d);
+    }
+  }
+  function updateForgedBadge() {
+    const el = document.getElementById("forged-status");
+    if (forgedSet.size === 0) {
+      el.textContent = "CLEAN (matches A·B)"; el.style.color = "var(--teal)";
+    } else {
+      el.textContent = `FORGED (${forgedSet.size} modified cell${forgedSet.size > 1 ? "s" : ""})`;
+      el.style.color = "var(--verm)";
+    }
+  }
+  function freivaldsOnce(binaryMode) {
+    const r = new Array(N);
+    for (let j = 0; j < N; j++) {
+      if (binaryMode) r[j] = BigInt(Math.random() < 0.5 ? 0 : 1);
+      else {
+        const hi = BigInt(Math.floor(Math.random() * (1 << 30)));
+        const lo = BigInt(Math.floor(Math.random() * (1 << 31)));
+        r[j] = ((hi << 31n) | lo) % P;
+      }
+    }
+    const Br = new Array(N).fill(0n);
+    for (let i = 0; i < N; i++) {
+      let acc = 0n;
+      for (let j = 0; j < N; j++) acc = (acc + (Bm[i * N + j] * r[j]) % P) % P;
+      Br[i] = acc;
+    }
+    for (let i = 0; i < N; i++) {
+      let abr = 0n, cr = 0n;
+      for (let j = 0; j < N; j++) {
+        abr = (abr + (A[i * N + j] * Br[j]) % P) % P;
+        cr = (cr + (Ccur[i * N + j] * r[j]) % P) % P;
+      }
+      if (abr !== cr) return false; // caught!
+    }
+    return true; // accepted
+  }
+  function updateMeters() {
+    const tb = document.getElementById("stat-bin");
+    const tf = document.getElementById("stat-fp");
+    tb.textContent = `${caughtBin} / ${trials}`;
+    tf.textContent = `${caughtFp} / ${trials}`;
+    document.getElementById("bar-bin").style.width = trials ? (100 * caughtBin / trials) + "%" : "0%";
+    document.getElementById("bar-fp").style.width = trials ? (100 * caughtFp / trials) + "%" : "0%";
+  }
+  function runTrials(k) {
+    if (forgedSet.size === 0) {
+      // Auto-inject 1-bit forgery so button immediately demonstrates detection
+      const idx = Math.floor(Math.random() * N * N);
+      Ccur[idx] = (Ccur[idx] ^ 1n) % P; forgedSet.add(idx); updateForgedBadge(); renderMatrix();
+    }
+    for (let t = 0; t < k; t++) {
+      trials++;
+      if (!freivaldsOnce(true)) caughtBin++;
+      if (!freivaldsOnce(false)) caughtFp++;
+    }
+    updateMeters();
+  }
+  document.getElementById("btn-forge").addEventListener("click", () => {
+    const idx = Math.floor(Math.random() * N * N);
+    Ccur[idx] = (Ccur[idx] ^ 1n) % P;
+    if (Ccur[idx] === Ch[idx]) forgedSet.delete(idx); else forgedSet.add(idx);
+    trials = 0; caughtBin = 0; caughtFp = 0;
+    updateForgedBadge(); renderMatrix(); updateMeters();
+  });
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    for (let i = 0; i < N * N; i++) Ccur[i] = Ch[i];
+    forgedSet.clear(); trials = 0; caughtBin = 0; caughtFp = 0;
+    updateForgedBadge(); renderMatrix(); updateMeters();
+  });
+  document.getElementById("btn-trial1").addEventListener("click", () => runTrials(1));
+  document.getElementById("btn-trial100").addEventListener("click", () => runTrials(100));
+  renderMatrix();
+
+  // --- Lightbox for plates ---
+  const lb = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lightbox-img");
+  document.querySelectorAll(".plate").forEach(pl => {
+    pl.addEventListener("click", () => {
+      lbImg.src = pl.dataset.src; lb.classList.add("open");
+    });
+  });
+  lb.addEventListener("click", () => lb.classList.remove("open"));
+
+  // --- Honest Envelope Table ---
+  const ct = B.su4.real_clifford_t;
+  const ac0 = B.quad_dinkelbach.acoustic_2organ[0];
+  const ac1 = B.quad_dinkelbach.acoustic_2organ[1];
+  const bb = B.scale_retrieval.bitbucket_1m;
+  const envRows = [
+    ["SU(4) Coset MITM", "win", "Certified Win", `${m1024.speedup.toFixed(1)}× @ 1024² (${m1024.blk_open}/${m1024.blk_total} blks, exact)`, "Compact clusters around coset leaders"],
+    ["SU(4) Real Clifford+T", "cond", "Conditional", `Fid ${ct.greedy_single_fid.toFixed(3)} → ${ct.mitm_fid.toFixed(5)} (${ct.blk_open}/${ct.blk_total} blks)`, `Small 256-gate BFS has r̄=${ct.avg_radius.toFixed(2)}: fidelity win, no pruning`],
+    ["Freivalds 𝔽ₚ Uniform", "win", "Certified Win", `${Math.round(f512.speedup)}× @ N=512, ${forg.uniform_fp_caught}/1000 caught`, "Integrity only (≤2⁻⁶¹/trial); requires CSPRNG post-commitment"],
+    ["Freivalds {0,1} Vector", "neg", "Negative / Bug", `Only ${forg.binary_buggy_caught}/1000 (46.6%) caught`, "Never use binary challenges; kept solely as negative control"],
+    ["Kulisch92 & Welford-B", "win", "Certified Win", `0 ULP err (π exact; Var=${B.exact_receipt.welford.bucket_var.toFixed(6)})`, "Finite IEEE-754 inputs; periodic carry flush every 16,384 terms"],
+    ["Markowitz Rank-8 SVD", "win", "Certified Win", `${(mk.bf_ms / mk.svd_ms).toFixed(2)}× vs BF, ${(mk.sep_ms / mk.svd_ms).toFixed(2)}× vs SEP, +${Math.round((mk.gain_vs_naive_x - 1) * 100)}% Sharpe`, `Joint σ_max(M) opens ${(100 * mk.svd_blk / mk.blk_total).toFixed(1)}% of blocks`],
+    ["2-Organ Acoustic N=65K", "cond", "Conditional", `${ac0.supp_x.toFixed(0)}–${ac1.supp_x.toFixed(0)}× quieter; B&B ${ac0.comb_ms.toFixed(0)} ms vs BF ${ac0.bf_ms.toFixed(0)} ms`, "55–100% blocks open at D=64, N=65K ⇒ SIMD scan wins speed"],
+    ["GIGA-1B 67.1M Histogram", "win", "Certified Win", `${g64.speedup.toFixed(1)}×, ${g64.exp_reduction_x.toFixed(1)}× fewer exp(), |Δln Z|=${g64.dlnZ.toExponential(1)}`, "1 B/vec residual codes; 256-bin histogram collapses exp()"],
+    ["BITBUCKET 1M Clustered", "win", "Certified Win", `${bb.clustered.ms.toFixed(1)} ms, ${bb.clustered.pct_open.toFixed(1)}% open (−46.8% slack vs L∞)`, "Structured Hamming clusters (≤5 bit flips per anchor)"],
+    ["BITBUCKET 1M Uniform", "neg", "Negative Limit", `${bb.uniform_random.ms.toFixed(1)} ms, ${bb.uniform_random.pct_open.toFixed(1)}% open`, "High-entropy codes defeat AND/OR + Hamming bounds (expected)"]
+  ];
+  const tbody = document.getElementById("env-tbody");
+  function renderEnv(filter) {
+    tbody.innerHTML = envRows
+      .filter(r => filter === "all" || r[1] === filter)
+      .map(r => `<tr><td><strong>${r[0]}</strong></td><td><span class="pill-st ${r[1]}">${r[2]}</span></td><td class="mono">${r[3]}</td><td style="color:var(--muted);">${r[4]}</td></tr>`)
+      .join("");
+  }
+  document.querySelectorAll(".ftab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ftab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderEnv(btn.dataset.filter);
+    });
+  });
+  renderEnv("all");
+})();
+</script>
+</body>
+</html>

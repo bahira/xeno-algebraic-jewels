@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-and-bench:
+    name: ${{ matrix.cc }} (ASAN/UBSAN + -O3)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ASAN/UBSAN test suite (-Wall -Wextra -Werror)
+        run: |
+          ${{ matrix.cc }} -O2 -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Iinclude src/xeno_jewels.c tests/test_all.c -o /tmp/xj_test_asan -lm
+          /tmp/xj_test_asan
+
+      - name: Run release test suite (-O3 -Werror)
+        run: |
+          ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
+            -Iinclude src/xeno_jewels.c tests/test_all.c -o /tmp/xj_test_o3 -lm
+          /tmp/xj_test_o3
+
+      - name: Compile benchmark suite (-O3 -Werror)
+        run: |
+          ${{ matrix.cc }} -O3 -std=gnu11 -Wall -Wextra -Werror \
+            -Iinclude src/xeno_jewels.c bench/bench_suite.c -o /tmp/xj_bench -lm
+
+      - name: Validate committed benchmark JSON & receipt
+        run: |
+          python3 -c "import json; d=json.load(open('results/benchmarks.json')); r=json.load(open('results/sample_receipt.json')); assert 'su4' in d and 'quad_dinkelbach' in d and 'exact_receipt' in d and 'scale_retrieval' in d; assert r['trials_passed']==2; print('JSON & receipt OK')"

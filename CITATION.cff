@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use xeno-algebraic-jewels in research or engineering, please cite it using the metadata below."
+title: "xeno-algebraic-jewels: Certified Exact Numerics, Non-Commutative SU(4) Synthesis, General-Rank Quadratic Dinkelbach, and Sub-Millisecond Scale Softmax"
+type: software
+authors:
+  - family-names: "Abdel-Aal"
+    given-names: "Romain"
+date-released: 2026-12-28
+license: MIT
+keywords:
+  - exact-arithmetic
+  - kulisch-accumulator
+  - freivalds-verification
+  - mersenne-prime
+  - su4-gate-synthesis
+  - dinkelbach
+  - markowitz-portfolio
+  - branch-and-bound
+  - softmax
+  - c99

@@ -1,0 +1,183 @@
+<div align="center">
+
+<img src="assets/hero_overview.png" alt="xeno-algebraic-jewels overview banner" width="100%" />
+
+**Certified exact numerics, non-commutative `SU(4)` gate synthesis, general-rank quadratic Dinkelbach, and sub-millisecond-class scale softmax — in pure C99 with zero external dependencies.**
+
+[![C99](https://img.shields.io/badge/standard-C99-D9A441?style=flat-square&logo=c&logoColor=white)](include/xeno_jewels.h)
+[![Zero Dependencies](https://img.shields.io/badge/deps-libc%20%2B%20libm%20only-2EC4B6?style=flat-square)](Makefile)
+[![ASAN/UBSAN](https://img.shields.io/badge/sanitizers-ASAN%2FUBSAN%20clean-2EC4B6?style=flat-square)](tests/test_all.c)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5B7C99?style=flat-square)](LICENSE)
+
+[**Interactive Showcase (`docs/index.html`)**](docs/index.html) · [**Quickstart**](#quickstart) · [**Plates 01–05**](#empirical-plates) · [**Benchmarks**](#verified-benchmark-tables) · [**Honest Boundaries**](#honest-operational-envelope) · [**Security**](SECURITY.md)
+
+</div>
+
+---
+
+## Why This Repo Exists
+
+Most numerical libraries force a bad bargain: either accept silent floating-point cancellation / unverified accelerators / heuristic pruning, or pay heavy runtime overhead.
+
+**`xeno-algebraic-jewels`** isolates **four self-contained algebraic primitives** from the XENO/XPv4 research line into a single clean C99 library (`include/xeno_jewels.h` + `src/xeno_jewels.c`, `< 1,700 LOC`, libc + libm only), paired with:
+
+- **Fair baselines and negative controls** (including the exact `{0,1}` Freivalds failure mode caught during audit).
+- **Reproducible JSON receipts** (`results/benchmarks.json`, `results/sample_receipt.json`).
+- **Auto-generated 200 DPI infographic plates** (`scripts/generate_figures.py`).
+- **A live browser showcase** (`docs/index.html`) featuring a draggable `SU(4)` $O(\epsilon^6)$ explorer and a real JS `BigInt` Freivalds forgery simulator over $\mathbb{F}_{2^{61}-1}$.
+
+---
+
+## Live Interactive Showcase
+
+Open [`docs/index.html`](docs/index.html) directly in any browser (zero build step, zero server required — data is embedded via `docs/bench_data.js`).
+
+| Hero & Live KPIs | Interactive `SU(4)` $\mathbb{Z}_4$ $O(\epsilon^6)$ + T-Count Pareto |
+| :---: | :---: |
+| <img src="assets/screenshot_showcase_hero.png" alt="Interactive showcase hero" width="100%" /> | <img src="assets/screenshot_showcase_su4_lab.png" alt="Interactive SU(4) lab" width="100%" /> |
+
+| Live `BigInt` Freivalds Forgery Simulator ($\mathbb{F}_{2^{61}-1}$) | Filterable Operational Envelope |
+| :---: | :---: |
+| <img src="assets/screenshot_showcase_interactive.png" alt="Interactive Freivalds simulator" width="100%" /> | <img src="assets/screenshot_showcase_envelope.png" alt="Honest operational envelope table" width="100%" /> |
+
+---
+
+## Quickstart
+
+Three commands reproduce the ASAN/UBSAN test suite, release benchmarks, JSON validation, and all figures:
+
+```bash
+bash scripts/reproduce_all.sh          # ASAN/UBSAN (-Werror) + -O3 -march=native benchmarks + JSON check
+python3 scripts/generate_figures.py    # Regenerates assets/*.png + docs/bench_data.js from results/*.json
+```
+
+Or via `Makefile` (GCC / Clang / Windows MinGW):
+
+```bash
+make asan     # -O2 -Wall -Wextra -Werror -fsanitize=address,undefined
+make test     # -O3 -march=native -Wall -Wextra -Werror
+make bench    # Emits results/benchmarks.json & results/sample_receipt.json
+make figs     # Regenerates all 6 infographic plates + docs/bench_data.js
+```
+
+> **Verified clean** on WSL Ubuntu `gcc 13.3` (`-Wall -Wextra -Werror -fsanitize=address,undefined`), release `-O3 -march=native`, and Windows MinGW `gcc 15.2.0 -O3 -Werror` (`PASS, fails=0`).
+
+---
+
+## Empirical Plates
+
+Every plate below is rendered strictly from [`results/benchmarks.json`](results/benchmarks.json) and [`results/sample_receipt.json`](results/sample_receipt.json) — no hand-typed charts.
+
+### Plate 01 — `SU(4)` Center-Modulo-$\mathbb{Z}_4$ $O(\epsilon^6)$ Law, Metric MITM & Exact T-Count Pareto
+
+Because $\mathfrak{su}(d)$ is traceless ($\mathrm{Tr}(H) = 0$), linear and quadratic phase errors cancel near any target unitary $z U_{\mathrm{tgt}}$ ($z \in \mathbb{Z}_d$). The trace error scales as $O(\epsilon^3)$, so $\max_{z \in \mathbb{Z}_4} \mathrm{Re}(z^*\mathrm{Tr}(U^\dagger V))$ loses only **$O(\epsilon^6)$** vs exact $|\mathrm{Tr}(U^\dagger V)|$ (measured halving ratio **`64.08×` / `63.98×`** vs theory $2^6 = 64.0$; global worst-case ratio `0.707475` vs $1/\sqrt{2} = 0.707107$).
+
+<img src="assets/fig1_su4_eps6_and_mitm.png" alt="Plate 01: SU(4) O(eps^6), MITM scaling and T-count Pareto" width="100%" />
+
+### Plate 02 — Freivalds Over $\mathbb{F}_{2^{61}-1}$, the `{0,1}` Bug & Exact Carry Arithmetic
+
+Using binary challenge vectors $r \in \{0,1\}^N$ catches only **`466/1000` (46.6%)** of single-bit matrix forgeries. Switching to uniform $r \sim \mathrm{Uniform}(\mathbb{F}_{2^{61}-1}^N)$ guarantees $P[\text{miss}] \le 2^{-61}$ per trial (`1000/1000` caught) in $O(N^2)$ time (**`358.7×` faster** than $O(N^3)$ recomputation at $N=512$). Exact carry-resolved `Kulisch92` (4,416 bits) and `Welford-Bucket` eliminate catastrophic cancellation completely.
+
+<img src="assets/fig2_freivalds_kulisch.png" alt="Plate 02: Freivalds M61, O(N^2) scaling and Kulisch/Welford" width="100%" />
+
+### Plate 03 — General-Rank Quadratic Dinkelbach: Markowitz Rank-8 & 2-Organ Acoustic Nulling
+
+Replacing separate row-wise Cauchy-Schwarz bounds (`SEP_BALL`) with the joint spectral norm $\sigma_{\max}(M)$ via Jacobi SVD on the $r \times r$ Gram matrix (`DISK_SVD`) cuts Markowitz rank-8 opened blocks from `1,127/3,072` to **`450/3,072`** (**`2.50×` faster than `SEP_BALL`, `2.12×` faster than brute force**, exact global optimum with `+29%` higher Sharpe ratio than naive norm-Sharpe). On 2-organ acoustic nulling at $N=65{,}536, D=64$, OAR intensity drops **`150×–532×`**, while wall-clock B&B loses to linear scan because 55–100% of blocks open — reported honestly right alongside the Markowitz win.
+
+<img src="assets/fig3_markowitz_acoustic.png" alt="Plate 03: Markowitz Rank-8 and 2-organ acoustic nulling" width="100%" />
+
+### Plate 04 — `GIGA-1B` 256-Bin Histogram Softmax & `BITBUCKET` 64-Bit 5-Bound Hierarchy
+
+Quantized 1-byte residual codes allow exact bucket-wise log-sum-exp via a 256-bin histogram, cutting `exp()` evaluations by **`65.9×–66.6×`** with linear latency scaling (`10.44 ms` @ `16.8M` → `41.58 ms` @ `67.1M`, **`11.4×` faster** than naive, `|Δln Z| ≈ 1.4e-12`). On 64-bit Hamming codes, `Dual = min(bitmask, disagree)` tightens mean chunk slack by **`46.8%`** vs $L_\infty$ (`50.38 → 26.79`).
+
+<img src="assets/fig4_giga_bitbucket.png" alt="Plate 04: GIGA-1B histogram softmax and BITBUCKET bounds" width="100%" />
+
+### Plate 05 — Honest Operational Envelope
+
+<img src="assets/fig5_honest_boundaries.png" alt="Plate 05: Honest operational envelope" width="100%" />
+
+---
+
+## Verified Benchmark Tables
+
+Single-threaded reference measurements (`gcc -O3 -march=native`, WSL `i7-7660U`, date `2026-12-28`, exact values from [`results/benchmarks.json`](results/benchmarks.json)):
+
+### 1. Non-Commutative `SU(4)` MITM & T-Count Pareto
+| Experiment | Pairs | Baseline (ms) | `xeno-jewels` (ms) | Speedup | Blocks Opened | Exact / Fidelity |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| Coset MITM `512×512` | 262,144 | 9.453 (BF) | **0.168** | **56.20×** | 1 / 1,024 (0.10%) | `exact=true`, `0.999988` |
+| Coset MITM `1024×1024` | 1,048,576 | 40.729 (BF) | **0.811** | **50.23×** | 1 / 4,096 (0.02%) | `exact=true`, `0.999988` |
+| Real Clifford+T BFS `256×256` | 65,536 | `0.709` (greedy 1-factor) | MITM `0.999950` | — | 256 / 256 (r̄=`1.86`) | Fidelity win; no pruning |
+| Dinkelbach Pareto `c_T ∈ {0.25, 0.5, 1}` | 262,144 | — | `0.412–0.664` | — | 7–9 / 1,024 | `T=2`, `fid=0.542855` |
+| Dinkelbach Pareto `c_T ∈ {2, 4, 16}` | 262,144 | — | `0.350–0.490` | — | 2–5 / 1,024 | `T=5`, `fid=0.999023` |
+
+### 2. Certified Exact Arithmetic & Freivalds $\mathbb{F}_{2^{61}-1}$
+| Test | Baseline / Buggy | `xeno-jewels` | Speedup / Error |
+| :--- | :--- | :--- | :--- |
+| MatMul Verify `N=128` | `16.144 ms` ($O(N^3)$) | **`0.166 ms`** ($O(N^2)$) | **97.37×** (`ok=true`) |
+| MatMul Verify `N=256` | `139.030 ms` ($O(N^3)$) | **`0.748 ms`** ($O(N^2)$) | **185.97×** (`ok=true`) |
+| MatMul Verify `N=512` | `1,060.699 ms` ($O(N^3)$) | **`2.957 ms`** ($O(N^2)$) | **358.71×** (`ok=true`) |
+| 1,000 single-bit forgeries (`64×64`) | `466 / 1000` (`r ∈ {0,1}`) | **`1000 / 1000`** (`Uniform F_p`) | Theoretical `≤ 2⁻⁶¹` miss/trial |
+| `Kulisch92` extreme FP64 dot | `+Infinity` (naive FP64) | **`3.141592653589793`** | **`err = 0.0`** |
+| `Kulisch32` adjacent FP32 dot | `0.0` (naive FP32) | **`1.000000`** | **`err = 0.0`** |
+| `Welford-Bucket` (4,096 @ `10⁷ ± 1`) | `-9.395e+08` (negative!) | **`0.500339270`** | **`err = 0.0`** |
+
+### 3. General-Rank Quadratic Dinkelbach (`N=65,536`)
+| Workload | Metric | Baseline | `SEP_BALL` | `DISK_SVD` ($\sigma_{\max}$) | Exact? |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **Markowitz Rank-8** (`D=32`, $\Sigma = M^T M$) | Quality / Speed | Max-ret `1.7192`, Naive norm `2.8976`, BF `14.89 ms` | `17.60 ms` (`1,127/3,072` blks) | **`7.03 ms` (`450/3,072` blks), ratio `3.7376` (`2.12×` vs BF)** | ✅ |
+| **2-Organ Acoustic** (`σ=0.025, D=64`) | OAR Null / Speed | O1 `1.04e-1`, BF `18.18 ms` | `61.70 ms` (`3,437/6,144` blks) | `61.71 ms` (`3,396/6,144`), **`150.3×` quieter** | ✅ |
+| **2-Organ Acoustic** (`σ=0.120, D=64`) | OAR Null / Speed | O1 `2.04e-1`, BF `18.97 ms` | `75.15 ms` (`4,096/4,096` blks) | `74.71 ms` (`4,096/4,096`), **`531.7×` quieter** | ✅ |
+
+### 4. Scale Exact Softmax (`GIGA-1B` & `BITBUCKET`)
+| Index | Scale | Naive (ms) | `xeno-jewels` (ms) | Speedup / Work Saved | Error / Open % |
+| :--- | :--- | ---: | ---: | :--- | :--- |
+| `GIGA-1B` (1 B/vec, `D=64`) | 16.8M (16 MiB) | 118.817 | **10.442** | **11.38×**, `66.6×` fewer `exp()` | `|Δln Z| = 1.42e-12` |
+| `GIGA-1B` (1 B/vec, `D=64`) | 67.1M (64 MiB) | 476.178 | **41.584** | **11.45×**, `65.9×` fewer `exp()` | `|Δln Z| = 1.35e-12` |
+| `BITBUCKET` 64-bit Clustered | 1.05M (`≤5` flips) | 53.36 (random) | **16.16** | **3.30×** vs uniform random | `38.48%` chunks open |
+| `BITBUCKET` 64-bit Uniform | 1.05M (random) | — | `53.36` | Honest negative limit | `100.00%` chunks open |
+
+---
+
+## Honest Operational Envelope
+
+This library explicitly documents where algebraic bounds **do not** accelerate compute:
+
+1. **Binary Freivalds challenges (`{0,1}^N`) fail ~50% of single-entry forgeries** (`466/1000` caught). `xj_freivalds_matmul_f61_binary_buggy` exists purely as a negative control.
+2. **Freivalds is integrity, never confidentiality** — see [`SECURITY.md`](SECURITY.md). Production verifiers must draw seeds from a CSPRNG *post-commitment*.
+3. **Metric B&B needs compact balls** — `real_clifford_t` at 256 gates/half (`r̄ = 1.86`) opens `256/256` blocks; `BITBUCKET` on uniform random 64-bit codes opens `100%` of chunks; 2-organ acoustic at `N=65,536, D=64` opens `55–100%` of blocks so sequential scan beats B&B wall-clock.
+4. **Global $\mathbb{Z}_4 / |\mathrm{Tr}|$ worst case** is $1/\sqrt{2} \approx 0.7071$ (`0.707475` observed); the $O(\epsilon^6)$ collapse applies in the near-target synthesis regime.
+
+---
+
+## Repository Structure
+
+```text
+xeno-algebraic-jewels/
+├── include/xeno_jewels.h        # Public C99 API (4 self-contained parts)
+├── src/xeno_jewels.c            # Pure C99 implementation (libc + libm only)
+├── tests/test_all.c             # Unit + adversarial + exact-vs-BF test suite
+├── bench/bench_suite.c          # Structured JSON benchmark + sample BF16 receipt
+├── scripts/
+│   ├── reproduce_all.sh         # ASAN/UBSAN + -O3 benchmark + JSON validation
+│   ├── generate_figures.py      # Renders assets/*.png & docs/bench_data.js
+│   └── capture_screenshots.py   # Playwright Retina 2× captures of docs/index.html
+├── results/
+│   ├── benchmarks.json          # Single source of truth for all numbers
+│   └── sample_receipt.json      # Example BF16 Freivalds receipt (xeno.freivalds.bf16.receipt.v1)
+├── assets/                      # Hero banner, Plates 01–05, and showcase screenshots
+├── docs/
+│   ├── index.html               # Standalone interactive monograph showcase
+│   └── bench_data.js            # Auto-exported JS mirror of results/*.json
+├── .github/workflows/ci.yml     # GCC + Clang ASAN/UBSAN + release build + JSON check
+├── Makefile
+├── CITATION.cff
+├── SECURITY.md
+└── LICENSE                      # MIT
+```
+
+---
+
+## Citation & License
+
+MIT License — Copyright © 2026 Romain Abdel-Aal. See [`CITATION.cff`](CITATION.cff) for BibTeX/CFF metadata.

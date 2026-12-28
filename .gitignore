@@ -1,0 +1,21 @@
+# Build artifacts
+build_test_all
+build_test_asan
+build_bench_suite
+*.o
+*.a
+*.so
+*.exe
+*.out
+
+# OS / editor
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.vscode/
+
+# Keep benchmark JSON outputs, generated infographics, docs, and screenshots
+!results/*.json
+!assets/*.png
+!docs/index.html
