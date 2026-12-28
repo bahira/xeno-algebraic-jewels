@@ -1,0 +1,46 @@
+{
+  "target_llm_hidden_size": 896,
+  "text": {
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "seq_len": 224,
+    "receipts_passed": 4,
+    "receipts_total": 4,
+    "kulisch_argmax_match": true
+  },
+  "audio": {
+    "conv1d_shape": [
+      256,
+      64
+    ],
+    "freivalds_conv1d_honest_pass": true,
+    "freivalds_conv1d_tamper_caught": true,
+    "mahler_filter_rc": 0,
+    "mahler_logdet_per_dim": 0.693147,
+    "mahler_min_spec": 1.520588,
+    "mahler_max_spec": 2.95,
+    "bridge_shape": [
+      896,
+      80
+    ],
+    "bridge_trials_passed": 2,
+    "bridge_verify_ms": 12.0641,
+    "bridge_rel_err": 0.003794,
+    "bridge_tamper_out_caught": true
+  },
+  "image": {
+    "bridge_shape": [
+      896,
+      768
+    ],
+    "bridge_trials_passed": 2,
+    "bridge_verify_ms": 34.2459,
+    "bridge_rel_err": 0.003875,
+    "bridge_tamper_out_caught": true,
+    "patch_grid_pairs": 65536,
+    "rbf_tau": 0.05,
+    "dyadic_prune_pct": 69.82,
+    "bitord_prune_pct": 74.33,
+    "false_neg_dyadic": 0,
+    "false_neg_bitord": 0
+  }
+}

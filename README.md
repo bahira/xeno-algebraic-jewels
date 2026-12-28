@@ -209,7 +209,7 @@ xeno-algebraic-jewels/
 
 - **Preprint paper ([`paper/`](paper/README.md)):** [**Compiled A4 PDF (`xeno_algebraic_jewels_paper.pdf`)**](paper/xeno_algebraic_jewels_paper.pdf) · [`xeno_algebraic_jewels_paper.tex`](paper/xeno_algebraic_jewels_paper.tex) · [`verify_theorem1.py`](paper/verify_theorem1.py)
 - **Lean 4 formal proofs ([`proofs/`](proofs/XenoAlgebraicJewels.lean)):** 27 theorems, `0 sorry`, `0 axiom`, zero Mathlib (`lean proofs/XenoAlgebraicJewels.lean`)
-- **Reports ([`reports/`](reports/)):** [`TECHNICAL_DEEP_DIVE_2026-12-28.md`](reports/TECHNICAL_DEEP_DIVE_2026-12-28.md) · [`PRODUCT_AND_MONETIZATION_BLUEPRINT.md`](reports/PRODUCT_AND_MONETIZATION_BLUEPRINT.md)
+- **Reports ([`reports/`](reports/)):** [`XENO_MODEL_DESIGN_DOCUMENT.md`](reports/XENO_MODEL_DESIGN_DOCUMENT.md) (GDD-style **XENO-M1** blueprint + real `Qwen2.5-0.5B-Instruct` & Text/Audio/Image baseline + Dec 2026 radar) · [`TECHNICAL_DEEP_DIVE_2026-12-28.md`](reports/TECHNICAL_DEEP_DIVE_2026-12-28.md) · [`PRODUCT_AND_MONETIZATION_BLUEPRINT.md`](reports/PRODUCT_AND_MONETIZATION_BLUEPRINT.md)
 - **Standalone C99 apps ([`apps/README.md`](apps/README.md)):**
   - [`apps/xeno_receipt_cli.c`](apps/xeno_receipt_cli.c) — `BF16` Freivalds compute-receipt CLI (`audit-demo`, `sign-bf16`, `verify-bf16`, exit `0` / `2`), validated live by `superspear/scripts/eval-gb10-receipt.py`.
   - [`apps/xeno_markowitz_mmr.c`](apps/xeno_markowitz_mmr.c) — single zero-rebuild `DISK_SVD` index running Markowitz rank-8 (`8.05 ms` / `501` blks vs `SEP_BALL` `24.65 ms` / `1,599` blks, `3.06×`) AND exact MMR-4 diversity (`-27%` redundancy).
