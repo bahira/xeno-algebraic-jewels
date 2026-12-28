@@ -20,7 +20,7 @@ gcc -O3 -march=native -std=gnu11 -Wall -Wextra -Werror \
     -o /tmp/xj_se3_mit -lm
 /tmp/xj_se3_mit "$root/results/se3_mitm_mit_only.json"
 
-echo "=== 2b. SE(3) MITM (+ external VAEKTOR parity link, zero UNLICENSED code copied) ==="
+echo "=== 2b. SE(3) MITM (+ external VAEKTOR MIT parity link, no code duplicated) ==="
 # Compile vaektor.c in isolation so its freestanding math.h does not shadow glibc <math.h>
 gcc -O3 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -c -I"$vaektor" "$vaektor/vaektor.c" -o /tmp/vaektor_ext.o
 gcc -O3 -march=native -std=gnu11 -Wall -Wextra -Werror \

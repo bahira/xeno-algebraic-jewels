@@ -1,6 +1,6 @@
 # Ecosystem Integrations (`SPEAR`, `VAEKTOR`, `XENO-KV`)
 
-Three concrete, empirically verified bridges connecting `xeno-algebraic-jewels` to sibling repositories — keeping strict license separation (MIT here, zero `UNLICENSED` code copied from `VAEKTOR`) and full honesty on negative regimes.
+Three concrete, empirically verified bridges connecting `xeno-algebraic-jewels` to sibling MIT repositories (`superspear`, `VAEKTOR`, and `XENO-2765`, all MIT-licensed) — with external linking to avoid duplicating code and full honesty on negative regimes.
 
 Run everything in WSL / Linux (with sibling checkouts at `/mnt/c/Users/Yuri/Documents/{superspear,VAEKTOR,XENO-2765}`):
 

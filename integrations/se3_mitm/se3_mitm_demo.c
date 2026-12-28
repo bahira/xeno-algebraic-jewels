@@ -14,8 +14,8 @@
 
 /* ============================================================================
  * Clean MIT-licensed SE(3) Lie group helpers + SU(2)/Z_2 double-cover MITM.
- * Optional -DUSE_VAEKTOR links against VAEKTOR externally at test time without
- * copying any UNLICENSED source into this MIT repository.
+ * Optional -DUSE_VAEKTOR links against VAEKTOR (MIT) externally at test time
+ * without duplicating vaektor.c inside this repository.
  * ============================================================================ */
 
 typedef struct { double q[4]; double t[3]; } se3_t;

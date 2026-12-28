@@ -100,7 +100,7 @@ Quantized 1-byte residual codes allow exact bucket-wise log-sum-exp via a 256-bi
 
 ### Plate 06 — Live Ecosystem Integrations (`SPEAR`, `VAEKTOR`, `xeno-kv`)
 
-Verified cross-repo bridges in [`integrations/`](integrations/README.md) (`bash integrations/run_all.sh`): `SPEAR` mono-pass `SE(3)` fusion hits **`17.99×`** (`err_d=1.06e-4`), external `VAEKTOR` parity matches to **`2.60e-15`** (`θ=π` `ℤ₂` overlap `2.000000000000000`, **0 lines of `UNLICENSED` code copied**), certified `SE(3)` MITM `512×512` hits **`108.12×`** (`1/1,024` blk-pairs, `exact=true`), `Freivalds BF16` validates inside `superspear/scripts/eval-gb10-receipt.py`, and real `kv_layer{0,12,23}.npz` honestly expose `GIGA-1B`'s `BSZ ≫ 256` requirement (`0.77–0.85×` when `64` keys/bucket `< 256` bins).
+Verified cross-repo bridges in [`integrations/`](integrations/README.md) (`bash integrations/run_all.sh`): `SPEAR` mono-pass `SE(3)` fusion hits **`17.99×`** (`err_d=1.06e-4`), external `VAEKTOR` (MIT) parity matches to **`2.60e-15`** (`θ=π` `ℤ₂` overlap `2.000000000000000`, linked via `-DUSE_VAEKTOR` without duplicating code), certified `SE(3)` MITM `512×512` hits **`108.12×`** (`1/1,024` blk-pairs, `exact=true`), `Freivalds BF16` validates inside `superspear/scripts/eval-gb10-receipt.py`, and real `kv_layer{0,12,23}.npz` honestly expose `GIGA-1B`'s `BSZ ≫ 256` requirement (`0.77–0.85×` when `64` keys/bucket `< 256` bins).
 
 <img src="assets/fig6_ecosystem_integrations.png" alt="Plate 06: Live ecosystem integrations with SPEAR, VAEKTOR, and real xeno-kv dumps" width="100%" />
 

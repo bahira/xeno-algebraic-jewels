@@ -44,7 +44,7 @@ def style_ax(ax, grid_axis="y"):
 fig = plt.figure(figsize=(16, 5.75))
 fig.text(0.032, 0.955, "PLATE 06  ·  ECOSYSTEM INTEGRATIONS (SPEAR · VAEKTOR · XENO-KV)", fontsize=8.5, fontweight="bold", color=BRASS, family=MONO)
 fig.text(0.032, 0.905, "Live Cross-Repo Benchmarks: SE(3) MITM 108×, SPEAR Fused 18× & Honest Real-KV Boundary", fontsize=16.2, fontweight="bold", color=IVORY, family=SERIF)
-fig.text(0.032, 0.858, "All three integrations compiled under -Wall -Wextra -Werror with zero UNLICENSED code copied; real kv_layer{0,12,23}.npz expose GIGA-1B's bucket-size threshold.", fontsize=9.6, color=MUTED, family=SANS)
+fig.text(0.032, 0.858, "All three integrations compiled under -Wall -Wextra -Werror across MIT sibling repos; real kv_layer{0,12,23}.npz expose GIGA-1B's bucket-size threshold.", fontsize=9.6, color=MUTED, family=SANS)
 fig.patches.append(mpatches.Rectangle((0.032, 0.840), 0.936, 0.0022, transform=fig.transFigure, facecolor=BORDER, edgecolor="none"))
 
 gs = fig.add_gridspec(1, 3, left=0.055, right=0.968, top=0.77, bottom=0.14, wspace=0.28)
@@ -124,7 +124,7 @@ ax.set_ylabel("Ratio vs naive quantized exp()", fontsize=9)
 ax.set_title("C.  Real KV NPZ × GIGA-1B (Honest Negative)", fontsize=9.4, color=IVORY, loc="left", pad=8, fontweight="bold")
 ax.legend(fontsize=7.3, facecolor=PANEL_HI, edgecolor=BORDER, loc="upper left", bbox_to_anchor=(0.0, 0.72))
 
-fig.text(0.032, 0.018, "License boundary: MIT repo; VAEKTOR/release/vaektor.c linked externally via -DUSE_VAEKTOR only (0 lines copied). Real KV source: XENO-2765/real-kv-validation/kv_layer{0,12,23}.npz.", fontsize=7.4, color=MUTED, family=MONO)
+fig.text(0.032, 0.018, "MIT ecosystem: VAEKTOR/release/vaektor.c linked externally via -DUSE_VAEKTOR (no code duplicated). Real KV source: XENO-2765/real-kv-validation/kv_layer{0,12,23}.npz.", fontsize=7.4, color=MUTED, family=MONO)
 fig.text(0.968, 0.018, "xeno-algebraic-jewels  ·  integrations/", fontsize=7.6, color=STEEL, family=MONO, ha="right")
 
 out = ASSETS / "fig6_ecosystem_integrations.png"
