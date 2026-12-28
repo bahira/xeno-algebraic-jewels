@@ -1,0 +1,11 @@
+{
+  "schema": "xeno.freivalds.bf16.receipt.v1",
+  "field_prime": "2^61 - 1 (2305843009213693951)",
+  "bf16_scale": "2^134 (exact integer embedding, normal & subnormal safe)",
+  "matrix_shape": [256, 512],
+  "challenge_seeds": ["0xa1b2c3d4e5f60718", "0x9988776655443322"],
+  "trials_passed": 2,
+  "soundness_error_bound": "<= 2^-122 (1.88e-37)",
+  "verify_ms": 4.4012,
+  "y_head_m61": [2161727821136278818, 972777519514132160, 504403158278665026, 1801439850949532091]
+}

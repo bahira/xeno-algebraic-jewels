@@ -1,0 +1,144 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Center-Modulo-$\mathbb{Z}_d$ $O(\epsilon^6)$ Fidelity Collapse in $\mathrm{SU}(d)$,\\
+Certified Spectral-Norm Dinkelbach Branch-and-Bound,\\
+and Exact Finite-Field Compute Receipts}}
+\author{Romain Abdel-Aal\\
+\texttt{https://github.com/bahira/xeno-algebraic-jewels}}
+\date{December 28, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and empirically verify five self-contained algebraic results implemented in zero-dependency C99 (\texttt{xeno-algebraic-jewels}, MIT license). First, we prove an exact asymptotic law for center-projected fidelity on $\mathrm{SU}(d)$: because $\mathfrak{su}(d)$ is traceless, projecting $\operatorname{Tr}(U^\dagger V)$ onto the discrete center $\mathbb{Z}_d = \{e^{2\pi i k/d}\}$ loses precisely $\frac{(\operatorname{Tr} H^3)^2}{72d}\epsilon^6 + O(\epsilon^8)$ near any target unitary ($d \ge 3$), and vanishes identically for $\mathrm{SU}(2)$ and for all Pauli/involution generators. Second, we prove and benchmark a certified joint spectral-norm lower bound (\texttt{DISK\_SVD}) for general-rank quadratic Dinkelbach fractional optimization, reducing opened blocks by $4.61\times$ over row-wise Cauchy--Schwarz at covariance rank $r=8$ ($4.83\times$ vs.\ brute force, exact). Third, we extend certified metric meet-in-the-middle (MITM) to $\mathrm{SE}(3)$ modulo the quaternion double cover $\mathbb{Z}_2$, solving $2048^2 = 4.19\times 10^6$ composed rigid poses exactly in $0.334\,\mathrm{ms}$ ($128.56\times$, $1/16{,}384$ blocks). Fourth, we prove the exact failure rate of binary $\{0,1\}$ Freivalds challenges ($466/1000$ single-bit forgeries caught vs.\ $1000/1000$ for $\mathrm{Uniform}(\mathbb{F}_{2^{61}-1})$) and pair it with carry-resolved \texttt{Kulisch92}. Fifth, we document honest negative regimes, including the exact bucket-size crossover ($\mathrm{BSZ}^* \approx 310$) explaining why 256-bin histogram softmax runs at $0.77\text{--}0.85\times$ on real $T=2048$ transformer KV dumps while reaching $9.61\times\text{--}11.45\times$ at large bucket sizes.
+\end{abstract}
+
+\section{Introduction}
+High-assurance numerical kernels rarely combine mathematical certification, zero external dependencies, and predictable wall-clock performance. We isolate four reusable primitives in pure C99 (\texttt{include/xeno\_jewels.h}, \texttt{src/xeno\_jewels.c}, $<1{,}700$ lines, \texttt{libc}+\texttt{libm} only), verified under GCC~13.3 and Clang ASAN/UBSAN CI (\texttt{-Wall -Wextra -Werror}) and Windows MinGW GCC~15.2. Every table and figure is generated programmatically from committed JSON receipts in \texttt{results/}.
+
+\section{Universal $\mathrm{SU}(d)$ Center-Modulo-$\mathbb{Z}_d$ $O(\epsilon^6)$ Collapse}
+
+\begin{theorem}[Exact $\mathbb{Z}_d$ Trace-Gap Asymptotics]
+\label{thm:sud-eps6}
+Let $d \ge 2$, $U \in \mathrm{SU}(d)$, $z_0 = e^{2\pi i m/d} \in \mathbb{Z}_d$, and $H \in \mathbb{C}^{d \times d}$ be Hermitian and traceless ($\operatorname{Tr} H = 0$, $\|H\|_F = 1$). Set $V = z_0 U e^{i \epsilon H}$. Then as $\epsilon \to 0$,
+\begin{equation}
+\left|\operatorname{Tr}(U^\dagger V)\right| - \max_{z \in \mathbb{Z}_d}\operatorname{Re}\!\left(z^* \operatorname{Tr}(U^\dagger V)\right)
+= \frac{\left(\operatorname{Tr}(H^3)\right)^2}{72\,d}\,\epsilon^6 + O(\epsilon^8).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By invariance of the trace, $z_0^* \operatorname{Tr}(U^\dagger V) = \operatorname{Tr}(e^{i\epsilon H})$. Expanding the matrix exponential yields
+\[
+\operatorname{Tr}(e^{i\epsilon H})
+= \operatorname{Tr}(I) + i\epsilon\operatorname{Tr}(H) - \frac{\epsilon^2}{2}\operatorname{Tr}(H^2)
+  - \frac{i\epsilon^3}{6}\operatorname{Tr}(H^3) + \frac{\epsilon^4}{24}\operatorname{Tr}(H^4) + O(\epsilon^5).
+\]
+Since $H$ is Hermitian, $\operatorname{Tr}(H^k) \in \mathbb{R}$ for every integer $k \ge 1$. Because $\operatorname{Tr}(H) = 0$ and $\operatorname{Tr}(H^2) = \|H\|_F^2 = 1$,
+\[
+\operatorname{Re}\operatorname{Tr}(e^{i\epsilon H}) = d - \frac{\epsilon^2}{2} + O(\epsilon^4), \qquad
+\operatorname{Im}\operatorname{Tr}(e^{i\epsilon H}) = -\frac{\operatorname{Tr}(H^3)}{6}\,\epsilon^3 + O(\epsilon^5).
+\]
+For sufficiently small $\epsilon$, the unique maximizer over $z \in \mathbb{Z}_d$ is $z = z_0$, whose phase angle satisfies $\tan\phi = \operatorname{Im}/\operatorname{Re} = -\frac{\operatorname{Tr}(H^3)}{6d}\epsilon^3 + O(\epsilon^5)$. Using $|w| - \operatorname{Re}(w) = |w|(1 - \cos\phi) = \frac{|w|}{2}\phi^2 + O(\phi^4)$ with $|w| = d + O(\epsilon^2)$ gives
+\[
+|\operatorname{Tr}(U^\dagger V)| - \operatorname{Re}(z_0^*\operatorname{Tr}(U^\dagger V))
+= \frac{d}{2}\left(\frac{\operatorname{Tr}(H^3)}{6d}\epsilon^3\right)^2 + O(\epsilon^8)
+= \frac{(\operatorname{Tr} H^3)^2}{72\,d}\,\epsilon^6 + O(\epsilon^8). \qedhere
+\]
+\end{proof}
+
+\begin{corollary}[Identical Vanishing on $\mathrm{SU}(2)$ and Pauli Generators]
+\label{cor:vanish}
+For $d=2$, every traceless $2\times 2$ Hermitian matrix satisfies $H^2 = \frac{1}{2}\|H\|_F^2 I$, so $\operatorname{Tr}(H^3) = 0$ and $\operatorname{Tr}(e^{i\epsilon H}) \in \mathbb{R}$ to all orders: the $\mathbb{Z}_2$ gap vanishes identically. Likewise, for any traceless involution $P$ ($P^2 = I$, e.g.\ any $n$-qubit Pauli string $P \in \mathcal{P}_n \setminus \{I\}$), $\operatorname{Tr}(e^{i\epsilon P}) = d\cos\epsilon \in \mathbb{R}$, so the $\mathbb{Z}_d$ gap vanishes identically for all $\epsilon$.
+\end{corollary}
+
+\begin{proposition}[Sharp Global Worst-Case Ratio]
+\label{prop:global}
+For arbitrary $U, V \in \mathrm{SU}(d)$ with $\operatorname{Tr}(U^\dagger V) \ne 0$,
+$\max_{z \in \mathbb{Z}_d}\operatorname{Re}(z^*\operatorname{Tr}(U^\dagger V)) / |\operatorname{Tr}(U^\dagger V)| \ge \cos(\pi/d)$ for $d \ge 3$ (and $=1$ for $d=2$), attained sharply at phase $\pi/d$.
+\end{proposition}
+
+\begin{proof}
+The $d$ roots of unity partition the unit circle into $d$ arcs of width $2\pi/d$, so any complex phase lies within angular distance $\pi/d$ of some $z \in \mathbb{Z}_d$, yielding $\cos\theta \ge \cos(\pi/d)$. Equality holds for $\operatorname{Tr} = d e^{i\pi/d}$.
+\end{proof}
+
+\paragraph{Empirical verification.} Verified via \texttt{paper/verify\_theorem1.py} (\texttt{paper/theorem1\_verification.json}) at $\epsilon = 0.075$: the ratio of measured gap to Theorem~\ref{thm:sud-eps6}'s closed-form prediction is \textbf{1.000471} on $\mathrm{SU}(3)$, \textbf{1.000258} on $\mathrm{SU}(4)$, and \textbf{0.998871} on $\mathrm{SU}(8)$. Across 100 random $\mathrm{SU}(2)$ perturbations and Pauli generator $X \otimes Z$ on $\mathrm{SU}(4)$, max gap is identically \textbf{0.00} in IEEE FP64. In C99 (\texttt{results/breakthroughs.json}), log-log slopes between $\epsilon=0.25$ and $0.125$ are $6.006$ ($\mathrm{SU}(3)$), $6.003$ ($\mathrm{SU}(4)$), and $6.002$ ($\mathrm{SU}(8)$). On clustered $\mathrm{SU}(4)$ cosets, certified MITM hits $56.20\times$ at $512^2$ ($1/1{,}024$ blocks) and $50.23\times$ at $1024^2$ ($1/4{,}096$ blocks), exact vs.\ brute force.
+
+\section{Certified General-Rank Quadratic Dinkelbach (\texttt{DISK\_SVD})}
+
+We solve $\arg\max_{t \in [0,n)} (\langle Q, k_t\rangle + c_1) / (\sum_m \|M_m k_t\|_2^2 + c_2)$ exactly without index rebuild, where $M_m \in \mathbb{R}^{r_m \times D}$ and $c_2 > 0$.
+
+\begin{theorem}[Admissibility of Joint Spectral Lower Bound]
+For any block $B$ with centroid $\mu$ and Euclidean radius $R = \max_{k \in B}\|k - \mu\|_2$,
+\[
+\|M_m k\|_2^2 \ge \left(\max\!\left(0, \|M_m \mu\|_2 - \sigma_{\max}(M_m) R\right)\right)^2 \qquad \forall k \in B,
+\]
+where $\sigma_{\max}(M_m) = \sqrt{\lambda_{\max}(M_m M_m^\top)}$ is computed in closed form for $r_m=2$ and via Jacobi eigendecomposition of the $r_m \times r_m$ Gram matrix for $r_m \le 32$.
+\end{theorem}
+
+\begin{proof}
+By the reverse triangle inequality and submultiplicativity of the spectral norm,
+$\|M_m k\|_2 = \|M_m \mu + M_m(k-\mu)\|_2 \ge \|M_m \mu\|_2 - \|M_m(k-\mu)\|_2 \ge \|M_m \mu\|_2 - \sigma_{\max}(M_m)\|k-\mu\|_2 \ge \|M_m \mu\|_2 - \sigma_{\max}(M_m) R$. Squaring the non-negative part yields the claim; sign-safe downward rounding (\texttt{xj\_down\_signsafe}) preserves admissibility under IEEE-754 arithmetic.
+\end{proof}
+
+\paragraph{Empirical rank law.} On $N=65{,}536$, $D=32$ correlated Markowitz portfolios ($\Sigma = M^\top M$, \texttt{results/breakthroughs.json}), \texttt{DISK\_SVD} equals row-wise \texttt{SEP\_BALL} at $r=1$ ($740$ vs.\ $740$ blocks), then opens $1.62\times$ fewer blocks at $r=4$, \textbf{$4.61\times$ fewer at $r=8$} ($189$ vs.\ $872$; $3.35\,\mathrm{ms}$ vs.\ brute force $16.19\,\mathrm{ms} = 4.83\times$), and $3.22\times$ fewer at $r=16$, recovering the exact optimum ($+29\%$ higher Sharpe ratio than naive norm-Sharpe at $r=8$).
+
+\section{Certified $\mathrm{SE}(3)$ Lie-Group MITM Modulo $\mathbb{Z}_2$}
+
+Using the $\mathbb{Z}_2$-invariant quaternion chord distance $d_{\mathbb{Z}_2}(q_1, q_2) = \min(\|q_1-q_2\|_2, \|q_1+q_2\|_2)$ (smooth at $\theta=\pi$ and free of $\sqrt{\epsilon}$ cancellation near identical poses), for $T_A T_B = (q_A q_B, t_A + R(q_A)t_B)$:
+
+\begin{theorem}[Admissible $\mathrm{SE}(3)$ Block-Pair Lower Bound]
+For blocks $(A, B)$ with leaders $(\mu_A, \mu_B)$ and radii $(R_{q,A}, R_{t,A}, R_{q,B}, R_{t,B})$,
+\begin{align*}
+d_{\mathbb{Z}_2}(q_A q_B, q_{\mathrm{tgt}}) &\ge \max\!\left(0,\; d_{\mathbb{Z}_2}(\mu_{q,A}\mu_{q,B}, q_{\mathrm{tgt}}) - R_{q,A} - R_{q,B}\right), \\
+\|t_A + R(q_A)t_B - t_{\mathrm{tgt}}\|_2 &\ge \max\!\left(0,\; \|t_{\mu} - t_{\mathrm{tgt}}\|_2 - R_{t,A} - R_{t,B} - 2 R_{q,A}(\|\mu_{t,B}\|_2 + R_{t,B})\right),
+\end{align*}
+where $t_\mu = \mu_{t,A} + R(\mu_{q,A})\mu_{t,B}$.
+\end{theorem}
+
+\begin{proof}
+Bi-invariance of $d_{\mathbb{Z}_2}$ on $\mathrm{SO}(3)$ gives the rotational bound. For translation, $\|(R(q_A)-R(\mu_{q,A}))t_B\|_2 \le 2\sin(\Delta\theta/2)\|t_B\|_2 \le 2 d_{\mathbb{Z}_2}(q_A,\mu_{q,A})\|t_B\|_2$ since $d_{\mathbb{Z}_2} = 2\sin(\Delta\theta/4)$ and $\sin(\alpha) = 2\sin(\alpha/2)\cos(\alpha/2) \le 2\sin(\alpha/2)$. Applying the triangle inequality completes the proof.
+\end{proof}
+
+Measured in C99 (\texttt{gcc -O3 -march=native}), exact $\mathrm{SE}(3)$ MITM reaches \textbf{113.44$\times$} ($256^2$), \textbf{124.98$\times$} ($512^2$), \textbf{97.35$\times$} ($1024^2$), and \textbf{128.56$\times$} ($2048^2 = 4.19\times 10^6$ poses, $0.334\,\mathrm{ms}$ vs.\ $42.88\,\mathrm{ms}$, $1/16{,}384$ blocks $= 0.006\%$), remaining $113.11\times$ at $\sigma=0.16$. Cross-linked against \texttt{VAEKTOR} (MIT), parity over 1,000 twists is $2.60\times 10^{-15}$ with exact $\mathrm{SU}(2)$ overlap $2.000000000000000$ at $\theta=\pi$; \texttt{SPEAR} CSE coefficient fusion runs $17.99\times$ faster than \texttt{libm}.
+
+\section{Exact Finite-Field Compute Receipts \& Carry Arithmetic}
+
+For $p = 2^{61}-1$, embedding any finite BF16 value via scaling by $2^{134}$ maps normals and subnormals injectively into exact integers in $\mathbb{F}_p$. Sampling $r \sim \mathrm{Uniform}(\mathbb{F}_p^N)$ guarantees $\Pr[A(Br) = Cr \mid AB \ne C] \le 1/p \approx 4.3\times 10^{-19}$ per trial ($\le 2^{-122}$ across two independent trials). By contrast, binary vectors $r \in \{0,1\}^N$ miss any single-entry forgery $E_{ij} \ne 0$ whenever $r_j = 0$, catching only $466/1000$ ($46.6\%$) in our $64\times 64$ audit vs.\ $1000/1000$ for $\mathrm{Uniform}(\mathbb{F}_p^N)$ and $358.71\times$ speedup over $O(N^3)$ recomputation at $N=512$. Paired with 92-limb base-$2^{48}$ \texttt{Kulisch92} (4,416 bits), cancellation errors vanish identically (e.g.\ returning $\pi$ where naive FP64 returns $+\infty$ and JS returns \texttt{NaN}).
+
+\section{Honest Operational Envelope}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Regime & Measured Result & Boundary \\
+\midrule
+$\mathrm{SU}(4)$ cosets ($1024^2$) & $50.23\times$, $1/4096$ blks & Compact balls ($r \ll 1$) \\
+Real Clifford+T ($512^2$) & $1.09\times$, $1014/1024$ blks & Needs deeper coset sets \\
+$\mathrm{GIGA\text{-}1B}$ ($67.1\mathrm{M}$) & $11.45\times$, $65.9\times$ less \texttt{exp} & $\mathrm{BSZ}^* \approx 310$ bins \\
+Real KV NPZ ($T=2048$) & $0.77\text{--}0.85\times$, MAE $1.7\text{--}8.0$ & $64 < 256$ hist bins \\
+\texttt{BITBUCKET} $1\mathrm{M}$ random & $53.36\,\mathrm{ms}$, $100\%$ open & High entropy defeats bounds \\
+2-organ acoustic $65\mathrm{K}$ & $150\text{--}532\times$ quieter & $55\text{--}100\%$ open; BF faster \\
+Freivalds $\{0,1\}$ control & $466/1000$ caught & Buggy; never deploy \\
+\bottomrule
+\end{tabular}
+\caption{Summary of verified wins and explicit negative boundaries from committed JSON receipts.}
+\end{table}
+
+\section{Conclusion & Reproducibility}
+All experiments, C99 implementations, verification scripts, and 7 figures are archived under MIT license at \url{https://github.com/bahira/xeno-algebraic-jewels} with interactive showcase at \url{https://bahira.github.io/xeno-algebraic-jewels/}. Freivalds receipts guarantee \emph{integrity} only (not confidentiality) and require fresh post-commitment CSPRNG seeds in adversarial protocols.
+
+\end{document}

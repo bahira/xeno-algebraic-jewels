@@ -197,6 +197,14 @@ xeno-algebraic-jewels/
 
 ---
 
+## Standalone Flagship Apps & Preprint Paper
+
+- **Preprint paper (`paper/`):** [`paper/xeno_algebraic_jewels_paper.tex`](paper/xeno_algebraic_jewels_paper.tex) + [`paper/verify_theorem1.py`](paper/verify_theorem1.py) proving the **exact closed-form constant** $\frac{(\operatorname{Tr} H^3)^2}{72 d}\epsilon^6 + O(\epsilon^8)$ on $\mathrm{SU}(d)$ (verified ratios **`1.000471`** on `SU(3)`, **`1.000258`** on `SU(4)`, **`0.998871`** on `SU(8)`, and identically **`0.00`** for `SU(2)` and Pauli string $X\otimes Z$).
+- **Standalone C99 apps ([`apps/README.md`](apps/README.md)):**
+  - [`apps/xeno_receipt_cli.c`](apps/xeno_receipt_cli.c) — `BF16` Freivalds compute-receipt CLI (`audit-demo`, `sign-bf16`, `verify-bf16`, exit `0` / `2`), validated live by `superspear/scripts/eval-gb10-receipt.py`.
+  - [`apps/xeno_markowitz_mmr.c`](apps/xeno_markowitz_mmr.c) — single zero-rebuild `DISK_SVD` index running Markowitz rank-8 (`8.05 ms` / `501` blks vs `SEP_BALL` `24.65 ms` / `1,599` blks, `3.06×`) AND exact MMR-4 diversity (`-27%` redundancy).
+  - [`apps/se3_mitm_4m.c`](apps/se3_mitm_4m.c) — **`2048² = 4.19M` composed `SE(3)` poses** solved exactly modulo `q ~ −q` in **`0.271 ms`** (`157.03×` vs `42.48 ms` BF, `1/16,384` blocks).
+
 ## Citation & License
 
 MIT License — Copyright © 2026 Romain Abdel-Aal. See [`CITATION.cff`](CITATION.cff) for BibTeX/CFF metadata.
