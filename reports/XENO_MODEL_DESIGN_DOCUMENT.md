@@ -1,7 +1,7 @@
 # XENO-M1 — Model Design Document (GDD-Style Blueprint)
 
-> **Version:** `0.3.0` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
-> **Status:** **Top 10 Must-Haves `10/10 PASS` + Bonus `MH-11` (`11/11 PASS`)** + **Multi-Backbone Matrix + live `LFM2-350M`** + **Offline Top-64 Distillation (`1,987×` smaller)** + **Exact Speculative Tree (`dflash_tree` + `omega`)** + **Grounded Self-Improve Loop (`McNemar p=0.0078`)** + **MoE `ExpertPager` (`96/96` bit-exact) + `Q8_0` `omega` (`99.999%` pruned, `0` viol)** + **11-cell Colab T4** + **40 Lean 4 theorems**. **No fabricated numbers, no unverified claims.**
+> **Version:** `0.3.1` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5` / `Qwen4-35B-A3B`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
+> **Status:** **FIRST LIVE T4 GPU RUN VERIFIED** (`Qwen3-0.6B`: `60.0% → 86.7%`, `1.503 GB → 1.001 GB` bit-exact) + **`11/11` Must-Haves** + **`Qwen3.5-2B` ↔ `Qwen4-35B-A3B` (`vocab=248,320`, `hidden=2048`) Alpha pipeline** + **40 Lean 4 theorems**. **No fabricated numbers, no unverified claims.**
 
 ---
 
@@ -218,3 +218,26 @@ Verified in `bahira/xeno` (`40/40` pytest PASS) + live benchmarks in `xeno-algeb
 | **Offline `TeacherTopKCache (k=64)`** (`results/speculative_and_loop_real.json`) | Real `Qwen2.5-0.5B` `151,936`-vocab logits: `12.76 MB → 6.42 KB` (**`1,987.33×` smaller** than dense FP32!) | Requires capturing teacher logits once offline |
 | **Exact Speculative Decoding (`dflash_tree` + `omega`)** (`results/speculative_and_loop_real.json`) | `L=12` & `L=16 → L=24` on `Qwen2.5-0.5B`: **`100%` exact token-for-token match** (`' Paris. What is'`), **`4/4` `omega` certs** | **Honest negative:** untrained early-exit got **`0.0%` acceptance** (`0.29×` / `0.20×` CPU slowdown). Use `PairSpeculativeDecoder` (`0.6B → 8B/32B`) on GPU or train an early-exit head! (`Qwen2.5-1.5B` only has `LICENSE` locally.) |
 | **Grounded Live Self-Improvement Loop** (`frankenspear` + `xpv4-policy-brain` + `brainlab` McNemar) | `8/8` repeated math queries solved instantly via 1-chunk episodic patch (**`0` teacher calls, `0` retrain**); **`1/1` ungrounded teacher rejected** (anti-Mirror-Loop); **`1/1` frozen eval leak blocked**; McNemar **`ACCEPT` (`b01=8, b10=0, p=0.0078125`)** | Raw last-layer LLM embeddings form a narrow anisotropic cone (`cos ≥ 0.88` across unrelated prompts); centering (`cone_mean`) + `thr=0.95` prevents false memory hits |
+
+---
+
+## 11. First Verified Colab T4 Run & Late-Dec 2026 `Qwen4` Alpha Alignment (`v0.3.1`)
+
+### A. Real Tesla T4 Execution (`results/colab_t4_qwen3_06b_run.json`, `code_commit=1e82eea`, `10/10` code cells PASS)
+- **`Qwen/Qwen3-0.6B`** (`600,637,440` params, `4,587,520` trainable = `0.7638%`, `r=16`, `kv_cluster_weight=0.05`, `torch.float32` on `sm_75`, `100` steps = `554.5 s`):
+  - **`eval_loss`:** `2.9331 → 0.9039` (**`−2.029`**) · **Perplexity:** `18.79 → 2.47` (**`−16.32`**).
+  - **Task accuracy (`eval_bench_v02`, 15 items, `0` overlap):** **`60.0% (9/15) → 86.7% (13/15)` (`+26.7 pts`)** — `coding 4/5 → 5/5`, `reasoning 1/5 → 4/5`, `language 4/5 → 4/5`.
+  - **Overfit inflection note:** `val_loss` hit its minimum at **`step 50` (`0.6520`)** before rising slightly to `0.7541` at `step 100` on the 43-row starter set → motivates real HF SFT presets below!
+  - **Full merged Tier 1 export (`model_v7.xeno`, `311` tensors):** **`1,503,264,768 B → 1,001,403,435 B` (`ratio = 0.666152`, `v7_bit_exact: true`)**, Ed25519 receipt valid (`081ddc89...305c`). LoRA archive (`224` tensors): `9.18 MB → 5.93 MB` (`ratio = 0.646521`).
+
+### B. Latest Dec 2026 Qwen Family Alignment & Zero-Overlap SFT Presets
+| Role | Model (Dec 2026 HF Hub) | Arch / Size | Hidden / Vocab | License |
+| :--- | :--- | :--- | :---: | :--- |
+| **Flagship Teacher** | **`Qwen/Qwen4-35B-A3B`** (`-FP8`) | `Qwen4MoeForConditionalGeneration` (40L: `30 linear + 10 full`, `1M` ctx) | **`2048` / `248,320`** | **`apache-2.0`** |
+| **Top Dense Teacher** | `Qwen/Qwen3.8-27B` / `Qwen3.6-35B-A3B` | Dense / MoE | — | **`apache-2.0`** |
+| **Best Alpha Student** | **`Qwen/Qwen3.5-2B`** (`configs/xeno_m1_qwen35_2b.yaml`) | `Qwen3_5ForConditionalGeneration` (24L: `18 linear + 6 full`, `262k` ctx) | **`2048` / `248,320`** *(EXACT teacher match!)* | **`apache-2.0`** |
+| **Ultra-Compact Student** | **`Qwen/Qwen3.5-0.8B`** | `Qwen3_5ForConditionalGeneration` | `1024` / **`248,320`** *(EXACT vocab match!)* | **`apache-2.0`** |
+| **Native Audio Stem** | `Qwen/Qwen3-ASR-0.6B-hf` / `1.7B-hf` | Speech encoder/ASR | — | **`apache-2.0`** |
+
+- **Real SFT Dataset Presets (`xeno_frontier/hf_sft_loader.py`):** `smol-smoltalk` (`HuggingFaceTB/smol-smoltalk`, `apache-2.0`), `litecoder-terminal` (`Lite-Coder/LiteCoder-Terminal-SFT`, `mit`), `smoltalk-fr` (`Volko76/smol-smoltalk-french-instruction-dataset`), and `mixed_alpha` (`60% / 25% / 15%`), all normalized, deduplicated, and `check_zero_overlap`-verified against `eval_bench_v02.jsonl`.
+- **Safe HF Hub upload:** Colab Cell 7 reads `HF_TOKEN` strictly via Colab Secrets (`userdata.get('HF_TOKEN')`), env var, or hidden `getpass`.
