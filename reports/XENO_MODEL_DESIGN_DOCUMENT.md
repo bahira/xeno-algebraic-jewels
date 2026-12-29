@@ -1,7 +1,7 @@
 # XENO-M1 — Model Design Document (GDD-Style Blueprint)
 
-> **Version:** `0.2.1` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
-> **Status:** **Top 10 Must-Haves `10/10 PASS` + Bonus `MH-11` (`11/11 PASS`, canonical SHA-256 `4a81af60...0f80`)** + **Multi-Backbone Stock Matrix (`Qwen3-0.6B`, `Qwen3.5-0.8B`, `LFM2-350M`, `Qwen2.5-0.5B`)** + **live `LFM2-350M` benchmark `all_pass: true`** + **Google Colab T4 launcher** + **40 Lean 4 core theorems** (`0 sorry, 0 axiom`). **No fabricated numbers, no unverified claims.**
+> **Version:** `0.3.0` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
+> **Status:** **Top 10 Must-Haves `10/10 PASS` + Bonus `MH-11` (`11/11 PASS`)** + **Multi-Backbone Matrix + live `LFM2-350M`** + **Offline Top-64 Distillation (`1,987×` smaller)** + **Exact Speculative Tree (`dflash_tree` + `omega`)** + **Grounded Self-Improve Loop (`McNemar p=0.0078`)** + **MoE `ExpertPager` (`96/96` bit-exact) + `Q8_0` `omega` (`99.999%` pruned, `0` viol)** + **11-cell Colab T4** + **40 Lean 4 theorems**. **No fabricated numbers, no unverified claims.**
 
 ---
 
@@ -203,4 +203,18 @@ All recipes produce **100% stock Tier 1 weights** (`trust_remote_code: false`, `
   - `proof-elasticity`: lazy repair certificates for changing observations (ideal for streaming audio/video frames!).
   - `xeno-video`: lossless screen-capture video codec (`4.5×` smaller than FFV1) for UI/agent training corpora.
   - Internal `XENO-2765/xeno_py/xeno_py/` modules (`clustered_kv_pages.py`, `dflash_tree.py`, `deltanet.py`, `vocab_horizon.py`, `tage_ras.py`, `proof_ledger.py`).
-- **Google Colab T4 Launcher:** [`notebooks/xeno_m1_colab_t4.ipynb`](../notebooks/xeno_m1_colab_t4.ipynb) (mirrored in `bahira/xeno`; auto-detects Turing `sm_75` T4 → safe `FP32` vs A100/L4 native `BF16`, backbone dropdown, C99 build, `KVClusterabilityLoss` training, `Skydive Duo` bridges, `omega` verification, Tier 1 `safetensors` + `XV7A` v7 export).
+- **Google Colab T4 Launcher (11 cells):** [`notebooks/xeno_m1_colab_t4.ipynb`](../notebooks/xeno_m1_colab_t4.ipynb) (mirrored in `bahira/xeno`; auto-detects Turing `sm_75` T4 → safe `FP32` vs A100/L4 native `BF16`, backbone dropdown, C99 build, `KVClusterabilityLoss` training, `Skydive Duo` bridges, offline Top-64 distillation, exact speculative decoding, grounded self-improvement loop, `omega` verification, Tier 1 `safetensors` + `XV7A` v7 export).
+
+---
+
+## 10. Scaling to Larger Models & Grounded Live Self-Improvement (`v0.3.0`)
+
+Verified in `bahira/xeno` (`40/40` pytest PASS) + live benchmarks in `xeno-algebraic-jewels`:
+
+| Component | Measured Evidence | Honest Limits |
+| :--- | :--- | :--- |
+| **MoE `ExpertPager` (`XENO v7`) + `Freivalds`** (`results/moe_pager_freivalds_bench.json`, `all_pass: true`, `19.88 s`) | `32` real BF16 experts `[512, 1024]` (`33.55 MB → 22.25 MB`, **`ratio = 0.6631`**); fixed `8`-expert budget (`peak = budget = 8.39 MB`); **`96/96` bit-exact**, **`91.36%` LRU hits**; `Freivalds F_{2^61-1}` **`4/4` PASS + `4/4` tampers caught** | Models `Qwen3.5-35B-A3B` routing using real `LFM2-350M` FFN BF16 tiles |
+| **`Q8_0` `lm_head` + Cauchy-Schwarz `omega` envelope** (`65,536 × 1,024` real `LFM2-350M`) | **`0 / 262,144` bound violations**; Top-1 **`99.9939%–99.9985%` FP32 rows avoided** (`1–4` / `65,536` evals); Top-5 **`99.9893%–99.9924%` avoided** (`5–7` evals); `max_abs_err = 0.00040–0.00059` | Block-32 `Q8_0` bound is tightest on peaked queries; flat/near-tie logits evaluate more rows |
+| **Offline `TeacherTopKCache (k=64)`** (`results/speculative_and_loop_real.json`) | Real `Qwen2.5-0.5B` `151,936`-vocab logits: `12.76 MB → 6.42 KB` (**`1,987.33×` smaller** than dense FP32!) | Requires capturing teacher logits once offline |
+| **Exact Speculative Decoding (`dflash_tree` + `omega`)** (`results/speculative_and_loop_real.json`) | `L=12` & `L=16 → L=24` on `Qwen2.5-0.5B`: **`100%` exact token-for-token match** (`' Paris. What is'`), **`4/4` `omega` certs** | **Honest negative:** untrained early-exit got **`0.0%` acceptance** (`0.29×` / `0.20×` CPU slowdown). Use `PairSpeculativeDecoder` (`0.6B → 8B/32B`) on GPU or train an early-exit head! (`Qwen2.5-1.5B` only has `LICENSE` locally.) |
+| **Grounded Live Self-Improvement Loop** (`frankenspear` + `xpv4-policy-brain` + `brainlab` McNemar) | `8/8` repeated math queries solved instantly via 1-chunk episodic patch (**`0` teacher calls, `0` retrain**); **`1/1` ungrounded teacher rejected** (anti-Mirror-Loop); **`1/1` frozen eval leak blocked**; McNemar **`ACCEPT` (`b01=8, b10=0, p=0.0078125`)** | Raw last-layer LLM embeddings form a narrow anisotropic cone (`cos ≥ 0.88` across unrelated prompts); centering (`cone_mean`) + `thr=0.95` prevents false memory hits |

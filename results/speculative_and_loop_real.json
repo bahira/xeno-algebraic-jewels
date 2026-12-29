@@ -1,0 +1,73 @@
+{
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "load_s": 13.31,
+  "honest_note": "Qwen2.5-1.5B-Instruct only has LICENSE cached locally (no safetensors), so live speculative decoding validates EarlyExitSelfSpeculator (L=12/16 -> L=24) on cached Qwen2.5-0.5B-Instruct. PairSpeculativeDecoder (0.6B->8B/32B) is unit-tested in XENO-2765. CPU-only runs are compute-bound (not memory-bandwidth-bound like GPU decoding), so acceptance_rate & tokens/target_pass measure algorithmic gain; speedup requires GPU.",
+  "speculative_baseline": {
+    "prompt": "In exact numerical linear algebra, 2 + 2 equals 4, and the capital of France is",
+    "max_new_tokens": 4,
+    "decoded_text": " Paris. What is",
+    "cpu_wall_s": 17.307
+  },
+  "self_speculative_runs": [
+    {
+      "draft_layers": 12,
+      "target_layers": 24,
+      "draft_k": 2,
+      "tokens_generated": 4,
+      "exact_match_full_greedy": true,
+      "target_forward_passes": 4,
+      "tokens_per_target_pass": 1.0,
+      "acceptance_rate": 0.0,
+      "omega_certs_verified": 4,
+      "omega_certs_total": 4,
+      "cpu_wall_s": 59.715,
+      "cpu_speedup_vs_full": 0.2898
+    },
+    {
+      "draft_layers": 16,
+      "target_layers": 24,
+      "draft_k": 2,
+      "tokens_generated": 4,
+      "exact_match_full_greedy": true,
+      "target_forward_passes": 4,
+      "tokens_per_target_pass": 1.0,
+      "acceptance_rate": 0.0,
+      "omega_certs_verified": 4,
+      "omega_certs_total": 4,
+      "cpu_wall_s": 84.456,
+      "cpu_speedup_vs_full": 0.2049
+    }
+  ],
+  "teacher_topk_cache": {
+    "k": 64,
+    "dense_fp32_bytes": 12762624,
+    "npz_disk_bytes": 6422,
+    "compression_vs_dense_fp32_x": 1987.33,
+    "sha256_prefix": "ae1cf45120f7f301"
+  },
+  "grounded_self_improve_loop": {
+    "stats": {
+      "queries": 18,
+      "memory_hits": 8,
+      "local_accepted": 0,
+      "escalations": 10,
+      "patches_applied": 9,
+      "mirror_loop_rejected": 1,
+      "eval_leak_blocked": 1
+    },
+    "replay_records_exported": 8,
+    "mcnemar_gate": {
+      "decision": "ACCEPT",
+      "n_items": 8,
+      "b01_fixed": 8,
+      "b10_regressed": 0,
+      "n_discordant": 8,
+      "net_gain": 8,
+      "p_value": 0.0078125,
+      "alpha": 0.05
+    },
+    "memory_entries": 9
+  },
+  "wall_time_s": 230.18,
+  "all_pass": true
+}
