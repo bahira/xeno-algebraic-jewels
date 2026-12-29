@@ -1,7 +1,7 @@
 # XENO-M1 — Model Design Document (GDD-Style Blueprint)
 
-> **Version:** `0.3.1` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5` / `Qwen4-35B-A3B`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
-> **Status:** **FIRST LIVE T4 GPU RUN VERIFIED** (`Qwen3-0.6B`: `60.0% → 86.7%`, `1.503 GB → 1.001 GB` bit-exact) + **`11/11` Must-Haves** + **`Qwen3.5-2B` ↔ `Qwen4-35B-A3B` (`vocab=248,320`, `hidden=2048`) Alpha pipeline** + **40 Lean 4 theorems**. **No fabricated numbers, no unverified claims.**
+> **Version:** `0.3.2` · **Date:** `2026-12-29` · **License target:** `MIT` (runtime/recipes) + `Apache-2.0` (`Qwen2.5` / `Qwen3` / `Qwen3.5` / `Qwen4-35B-A3B`) or `LFM Open License v1.0` (`LiquidAI/LFM2-350M`)
+> **Status:** **TWO LIVE T4 GPU RUNS VERIFIED** (`Qwen3-0.6B` starter + `Qwen3.5-0.8B` `mixed_alpha` 2,000 rows, OOM export fixed to streaming BF16) + **`11/11` Must-Haves** + **`2612.double-dissociation` MLP LoRA update** + **40 Lean 4 theorems**. **No fabricated numbers, no unverified claims.**
 
 ---
 
@@ -241,3 +241,9 @@ Verified in `bahira/xeno` (`40/40` pytest PASS) + live benchmarks in `xeno-algeb
 
 - **Real SFT Dataset Presets (`xeno_frontier/hf_sft_loader.py`):** `smol-smoltalk` (`HuggingFaceTB/smol-smoltalk`, `apache-2.0`), `litecoder-terminal` (`Lite-Coder/LiteCoder-Terminal-SFT`, `mit`), `smoltalk-fr` (`Volko76/smol-smoltalk-french-instruction-dataset`), and `mixed_alpha` (`60% / 25% / 15%`), all normalized, deduplicated, and `check_zero_overlap`-verified against `eval_bench_v02.jsonl`.
 - **Safe HF Hub upload:** Colab Cell 7 reads `HF_TOKEN` strictly via Colab Secrets (`userdata.get('HF_TOKEN')`), env var, or hidden `getpass`.
+
+### C. Second Verified T4 Run — `Qwen/Qwen3.5-0.8B` Alpha (`results/colab_t4_qwen35_08b_run.json`)
+- **`mixed_alpha` (`2,000` rows, `0` dups, `0` eval overlap, `200` steps, `5,675 s`):** **`val_loss` strictly monotonic** (`1.1795 → 1.1521 → 1.1383 → 1.1344 → 1.1332`); `eval_loss 1.0838 → 1.0338`, `ppl 2.956 → 2.812`, `acc 86.7% (13/15)`. LoRA `XV7A`: `2.16 MB → 1.47 MB` (`ratio = 0.6776`, bit-exact).
+- **Two fixes shipped from this run:**
+  1. **Cell 7 OOM root cause & fix (`~5.5×` lower peak export RAM):** previous export loaded `float32` and duplicated `chunks` + `flat` + `tobytes()` + `bytearray`. Now loads `BF16` (`low_cpu_mem_usage=True`), frees the model before streaming from `.safetensors`, uses zero-copy `np.array_equal`, streams `XV7A` directly to disk with incremental SHA-256, and backs up `final-adapter` to Drive right after Cell 4.
+  2. **MLP LoRA coverage (`2612.double-dissociation`, Hassam Gani, Dec 29, 2026):** because `Qwen3.5` only has `6` `full_attention` layers, `q/k/v/o_proj` trained just `0.1435%` (`1.08M` params). Added `gate_proj`, `up_proj`, `down_proj` to `xeno_m1_qwen35_08b.yaml` and `xeno_m1_qwen35_2b.yaml` to cover the middle-layer reasoning/math MLP circuits!

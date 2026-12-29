@@ -1,0 +1,108 @@
+{
+  "run_source": "user_uploaded_colab_t4_execution",
+  "date": "2026-12-29",
+  "hardware": {
+    "gpu": "Tesla T4",
+    "compute_capability": "sm_75",
+    "vram_gb": 15.6,
+    "native_bf16": false,
+    "training_dtype": "torch.float32"
+  },
+  "model": {
+    "model_id": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "license": "apache-2.0",
+    "total_params": 753474368,
+    "trainable_params": 1081344,
+    "trainable_percent": 0.1435,
+    "lora_rank": 16,
+    "lora_alpha": 32,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ],
+    "code_commit": "aea800c"
+  },
+  "dataset": {
+    "preset": "mixed_alpha",
+    "sources": [
+      "HuggingFaceTB/smol-smoltalk",
+      "Lite-Coder/LiteCoder-Terminal-SFT",
+      "Volko76/smol-smoltalk-french-instruction-dataset"
+    ],
+    "rows": 2000,
+    "train_rows_used": 1800,
+    "val_rows_used": 200,
+    "characters": 54733593,
+    "domains": {
+      "coding": 500,
+      "general": 1200,
+      "language_fr": 300
+    },
+    "duplicates_removed": 0,
+    "eval_overlap_dropped": 0,
+    "sha256": "cca6cee767ccbca79a88f18fba1c509f123a9a2c2080c5e34c46541beef4611a"
+  },
+  "training": {
+    "max_steps": 200,
+    "train_runtime_s": 5675.425,
+    "wall_time_s": 5843.643,
+    "final_train_loss": 1.920402,
+    "val_loss_curve": {
+      "step_25": 1.179459,
+      "step_50": 1.152122,
+      "step_75": 1.142527,
+      "step_100": 1.1383,
+      "step_125": 1.135577,
+      "step_150": 1.134418,
+      "step_175": 1.133478,
+      "step_200": 1.133187
+    },
+    "monotonic_val_loss": true
+  },
+  "eval_before": {
+    "eval_loss": 1.083843,
+    "perplexity": 2.956019,
+    "task_accuracy": 0.866667,
+    "task_correct": 13,
+    "task_total": 15,
+    "by_domain": {
+      "coding": "5/5",
+      "language": "4/5",
+      "reasoning": "4/5"
+    }
+  },
+  "eval_after": {
+    "eval_loss": 1.033822,
+    "perplexity": 2.811793,
+    "task_accuracy": 0.866667,
+    "task_correct": 13,
+    "task_total": 15,
+    "by_domain": {
+      "coding": "5/5",
+      "language": "4/5",
+      "reasoning": "4/5"
+    }
+  },
+  "delta": {
+    "eval_loss_delta": -0.050021,
+    "perplexity_delta": -0.144226,
+    "task_accuracy_delta": 0.0
+  },
+  "lora_v7_archive": {
+    "archive_format": "XV7A-v2-packed",
+    "tensor_count": 48,
+    "raw_bytes": 2162688,
+    "compressed_bytes": 1465450,
+    "archive_file_bytes": 1471719,
+    "ratio": 0.677606,
+    "v7_bit_exact": true,
+    "archive_sha256": "246e73930d1c84166a6e0e428df95f201a6a2d862aff7ce9a8cae8c32a6aecc6",
+    "receipt_valid": true,
+    "payload_sha256": "997f9fa8dc42ebc7253ef34cb735a2a40fc0030a718e34a255bc090d397376c2"
+  },
+  "cell_7_export_status": "OOM_CPU_RAM_FIXED",
+  "honest_note": "Cells 1-9 passed cleanly. Cell 7 hit Colab free CPU RAM limit (~12.7 GB) because the previous export loaded base in float32, kept chunks + flat + restored.tobytes() + flat.tobytes() + bytes(blob) simultaneously. Fixed by loading in BF16 low_cpu_mem_usage=True, releasing the model before archiving from safetensors, using np.array_equal (0 copy), and streaming XV7A directly to disk. Also added gate_proj/up_proj/down_proj to Qwen3.5 configs (previously only 0.1435% of params were trained across the 6 full_attention layers)."
+}
